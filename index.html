@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ELYTRA — Coleoptera Field &amp; Arena Sim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-forest: #131a14;
+      --bg-cedar: #1d1813;
+      --bg-moss: #1c261e;
+      --bg-card: #222d24;
+      --border-walnut: #3e3328;
+      --border-sage: #4d664f;
+      --text-parchment: #efe7d6;
+      --text-muted: #b3aa98;
+      --accent-sage: #7ca372;
+      --accent-lichen: #a8bd7a;
+      --accent-amber: #d69a3f;
+      --accent-ochre: #c26c44;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-forest);
+      color: var(--text-parchment);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding-top: var(--safe-top);
+      background: radial-gradient(circle at 50% 18%, #1e2820 0%, var(--bg-forest) 75%);
+    }
+
+    /* Two-row non-clipping iOS header */
+    #top-bar {
+      flex: 0 0 auto;
+      background: var(--bg-cedar);
+      border-bottom: 1px solid var(--border-walnut);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 20;
+    }
+
+    .top-row-1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: var(--accent-lichen);
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      background: var(--bg-moss);
+      border: 1px solid var(--border-walnut);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-row-2 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .tool-btn {
+      background: var(--bg-moss);
+      border: 1px solid var(--border-sage);
+      color: var(--text-parchment);
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      text-align: center;
+      touch-action: manipulation;
+    }
+
+    .tool-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Viewport-locked 1024x1024 crisp pixel canvas container */
+    #viewport-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px 4px;
+      position: relative;
+    }
+
+    #canvas-frame {
+      position: relative;
+      width: min(35dvh, 84vw, 315px);
+      height: min(35dvh, 84vw, 315px);
+      border-radius: 10px;
+      border: 2px solid var(--border-walnut);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      background: #0f1410;
+    }
+
+    #pixel-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    #canvas-hud-top {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 4px;
+    }
+
+    .hud-chip {
+      background: rgba(19, 26, 20, 0.88);
+      border: 1px solid rgba(124, 163, 114, 0.48);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-parchment);
+    }
+
+    #toast-banner {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(29, 24, 19, 0.95);
+      border: 1px solid var(--accent-amber);
+      color: var(--text-parchment);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Scrollable control drawer */
+    #drawer {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 6px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-walnut);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      gap: 6px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+    .btn {
+      background: var(--bg-moss);
+      border: 1px solid var(--border-sage);
+      color: var(--text-parchment);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      touch-action: manipulation;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sage { background: #263829; border-color: var(--accent-sage); }
+    .btn-lichen { background: #2f3b22; border-color: var(--accent-lichen); color: #f6f4e8; }
+    .btn-amber { background: #3d2c17; border-color: var(--accent-amber); color: #ffeed2; }
+    .btn-ochre { background: #3b2318; border-color: var(--accent-ochre); color: #ffe7dc; }
+
+    .sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--bg-forest);
+      border: 1px solid var(--border-walnut);
+      text-align: center;
+    }
+
+    .trait-pill {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      background: #2b3826;
+      border: 1px solid var(--accent-sage);
+      color: var(--accent-lichen);
+      letter-spacing: 0.03em;
+    }
+
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: var(--bg-moss);
+      border: 1px solid var(--border-walnut);
+      margin-bottom: 5px;
+      cursor: pointer;
+    }
+
+    .row-item:last-child { margin-bottom: 0; }
+    .row-item.selected {
+      border-color: var(--accent-lichen);
+      background: #263325;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: #101511;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .bar-sage { height: 100%; background: var(--accent-sage); }
+    .bar-lichen { height: 100%; background: var(--accent-lichen); }
+    .bar-amber { height: 100%; background: var(--accent-amber); }
+
+    .field-select, .field-input {
+      width: 100%;
+      background: var(--bg-forest);
+      color: var(--text-parchment);
+      border: 1px solid var(--border-sage);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-family: inherit;
+    }
+
+    .rarity-common { color: #d6cfc0; }
+    .rarity-uncommon { color: #8ec484; }
+    .rarity-rare { color: #e3ad52; }
+    .rarity-epic { color: #c78ef2; }
+    .rarity-mythic { color: #e8845a; }
+
+    /* Bottom thumb-reach 5-tab navigation lifted safely above iOS home bar */
+    #bottom-nav {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--bg-cedar);
+      border-top: 1px solid var(--border-walnut);
+      padding: 8px 6px calc(max(var(--safe-bottom), 24px) + 12px);
+      gap: 4px;
+    }
+
+    .nav-tab {
+      background: rgba(28, 38, 30, 0.55);
+      border: 1px solid rgba(77, 102, 79, 0.42);
+      color: var(--text-muted);
+      border-radius: 9px;
+      padding: 8px 2px;
+      min-height: 46px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      touch-action: manipulation;
+    }
+
+    .nav-tab.active {
+      background: var(--bg-moss);
+      border-color: var(--accent-lichen);
+      color: var(--accent-lichen);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 11, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 84dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--accent-lichen);
+      border-radius: 11px;
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="top-row-1">
+        <div class="brand-title">ELYTRA</div>
+        <div class="stat-pill mono" style="color:var(--accent-amber);flex-shrink:0" id="hud-funds">$1,250</div>
+        <div class="stat-pill" id="hud-rank">Field Scout</div>
+        <div class="stat-pill" id="hud-active">Kabuto 72mm</div>
+      </div>
+      <div class="top-row-2">
+        <button class="tool-btn" id="btn-sfx" onclick="toggleAudio()">SFX: ON</button>
+        <button class="tool-btn" onclick="openModal('manual-modal')">MANUAL</button>
+        <button class="tool-btn" onclick="openModal('save-modal')">SAVE</button>
+        <button class="tool-btn" style="border-color:var(--accent-amber);color:var(--accent-amber)" onclick="openModal('god-modal')">GOD MODE</button>
+      </div>
+    </header>
+
+    <main id="viewport-wrap">
+      <div id="canvas-frame">
+        <canvas id="pixel-canvas" width="1024" height="1024"></canvas>
+        <div id="canvas-hud-top">
+          <div class="hud-chip mono" id="hud-clock">GROVE #1 · 10/10 CHECKS</div>
+          <div class="hud-chip" id="hud-weather">Clear Canopy</div>
+        </div>
+        <div id="toast-banner"></div>
+      </div>
+    </main>
+
+    <section id="drawer"></section>
+
+    <nav id="bottom-nav">
+      <button class="nav-tab active" data-tab="forest" onclick="switchTab('forest')">
+        <span>FOREST</span>
+        <span style="font-size:8px;opacity:0.8">16-Grove</span>
+      </button>
+      <button class="nav-tab" data-tab="terrarium" onclick="switchTab('terrarium')">
+        <span>TERRARIUM</span>
+        <span style="font-size:8px;opacity:0.8">Jars/Care</span>
+      </button>
+      <button class="nav-tab" data-tab="museum" onclick="switchTab('museum')">
+        <span>MUSEUM</span>
+        <span style="font-size:8px;opacity:0.8">Shadowbox</span>
+      </button>
+      <button class="nav-tab" data-tab="sumo" onclick="switchTab('sumo')">
+        <span>SUMO</span>
+        <span style="font-size:8px;opacity:0.8">Log Arena</span>
+      </button>
+      <button class="nav-tab" data-tab="market" onclick="switchTab('market')">
+        <span>MARKET</span>
+        <span style="font-size:8px;opacity:0.8">Floor</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Field Manual Modal -->
+  <div id="manual-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal('manual-modal')">
+    <div class="modal-box">
+      <div class="card-head">
+        <span>ELYTRA · NATURALIST FIELD MANUAL</span>
+        <button class="tool-btn" style="padding:3px 8px" onclick="closeModal('manual-modal')">CLOSE</button>
+      </div>
+      <div id="manual-body"></div>
+    </div>
+  </div>
+
+  <!-- Save / Export Modal -->
+  <div id="save-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal('save-modal')">
+    <div class="modal-box">
+      <div class="card-head">
+        <span>FIELD JOURNAL BACKUP (JSON / BASE64)</span>
+        <button class="tool-btn" style="padding:3px 8px" onclick="closeModal('save-modal')">CLOSE</button>
+      </div>
+      <div class="sub" style="margin-bottom:6px">Auto-saves locally on iOS. Copy the Base64 string below to back up or transfer your specimens, nursery jars, and museum.</div>
+      <textarea id="save-code-box" class="field-input mono" rows="4" style="margin-bottom:8px;font-size:10px"></textarea>
+      <div class="grid-3">
+        <button class="btn btn-lichen" onclick="copySaveCode()">COPY CODE</button>
+        <button class="btn btn-sage" onclick="importSaveCode()">IMPORT CODE</button>
+        <button class="btn btn-ochre" onclick="resetGameProgress()">RESET SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- God Mode Modal -->
+  <div id="god-modal" class="modal-backdrop" onclick="if(event.target===this)closeModal('god-modal')">
+    <div class="modal-box">
+      <div class="card-head">
+        <span style="color:var(--accent-amber)">FIELD ARCHITECT · GOD MODE CONSOLE</span>
+        <button class="tool-btn" style="padding:3px 8px" onclick="closeModal('god-modal')">CLOSE</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn btn-amber" onclick="godAddFunds(2500)">+$2,500 FUNDS</button>
+        <button class="btn btn-amber" onclick="godAddFunds(25000)">+$25,000 FUNDS</button>
+        <button class="btn btn-lichen" onclick="godMaxAllBeetles()">MAX ALL BEETLES</button>
+        <button class="btn btn-sage" onclick="godMatureAllJars()">MATURE ALL JARS</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn btn-sage" onclick="refillSniperFeed();renderDrawer();showToast('Sniper feed refreshed!')">REFRESH SNIPER</button>
+        <button class="btn btn-sage" onclick="refillPatronContracts();renderDrawer();showToast('Patron board refreshed!')">NEW PATRONS</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn" id="god-easy-btn" onclick="state.godFlags.easyCapture=!state.godFlags.easyCapture;updateGodButtons()">EASY NET: OFF</button>
+        <button class="btn" id="god-win-btn" onclick="state.godFlags.autoWinSumo=!state.godFlags.autoWinSumo;updateGodButtons()">AUTO SUMO: OFF</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>CUSTOM SPECIMEN &amp; LARVA SPAWNER</span><span>50 SPECIES · 16 MORPHS</span></div>
+        <select id="god-species-select" class="field-select" style="margin-bottom:6px"></select>
+        <div class="grid-3" style="margin-bottom:6px">
+          <select id="god-morph-select" class="field-select"></select>
+          <select id="god-size-select" class="field-select">
+            <option value="XS">XS Runt</option>
+            <option value="S">S Compact</option>
+            <option value="M">M Standard</option>
+            <option value="L">L Prime</option>
+            <option value="XL">XL Colossal</option>
+            <option value="XXL" selected>XXL Leviathan</option>
+          </select>
+          <input id="god-mm-input" type="number" class="field-input mono" value="165" min="20" max="240" />
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-lichen" onclick="godSpawnCustom()">SPAWN ADULT</button>
+          <button class="btn btn-amber" onclick="godSpawnLarva()">SPAWN F2 LARVA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================================
+    // 1. 5-TIER CHITIN COLOR RAMPS, 50 SPECIES (10/TIER), SIZE GRADES & 16 MORPHS
+    // ============================================================================
+    const RAMPS = {
+      kabutoBrz:       ['#120a05', '#361e0f', '#6b3b1e', '#a85f32', '#eba06c'],
+      stagChestnut:    ['#140805', '#3d170d', '#752c19', '#b54628', '#f58969'],
+      juneEmerald:     ['#061409', '#123b1c', '#247337', '#3bb358', '#8cf5a4'],
+      shieldIridesc:   ['#061214', '#11363d', '#1f6975', '#33a3b5', '#87ecfc'],
+      mahogany:        ['#140706', '#3d1411', '#752620', '#b53c33', '#f28279'],
+      atlasTeal:       ['#051211', '#0e3633', '#1b6963', '#2ca69d', '#7df0e7'],
+      rainbowPrism:    ['#140912', '#3d1b36', '#753366', '#b852a0', '#f79ce2'],
+      oxObsidian:      ['#09090b', '#1c1d21', '#353740', '#545866', '#8d93a8'],
+      weevilCyan:      ['#061314', '#12383d', '#226d75', '#36abb8', '#8af0fc'],
+      dorcusPitch:     ['#080809', '#18191c', '#2e3036', '#4a4e57', '#828896'],
+      giraffeOchre:    ['#140e05', '#3d2b0f', '#75531d', '#b5812d', '#f5c26c'],
+      elephantVelvet:  ['#120e09', '#362a1b', '#695235', '#a38052', '#e6c293'],
+      chrysinaGold:    ['#0b1404', '#223d0c', '#437517', '#69b524', '#b4f576'],
+      harlequinCoral:  ['#140906', '#3d1b12', '#753422', '#b55135', '#f59578'],
+      oniGold:         ['#140f04', '#3d2e0c', '#755817', '#b58924', '#f5cb69'],
+      herculesOlv:     ['#121205', '#36360f', '#69691d', '#a3a32d', '#e6e66c'],
+      goliathSlv:      ['#111214', '#33363d', '#626875', '#99a2b5', '#dce4f5'],
+      neptuneJet:      ['#07080a', '#171a21', '#2d3340', '#495366', '#8391ad'],
+      tarandusCopper:  ['#140904', '#3d1c0c', '#783718', '#bd5928', '#fa9e6e'],
+      lamprimaTeal:    ['#04140f', '#0d3d2f', '#1a755a', '#2cb88e', '#7ef7d3'],
+      actaeonSlate:    ['#0c0d0f', '#25282e', '#474c57', '#6f7787', '#aeb7cc'],
+      cyclommatusBrz:  ['#140c03', '#3d2409', '#754612', '#b86e1c', '#f7b263'],
+      goliathAlbino:   ['#171512', '#453f37', '#827768', '#c7b8a3', '#fff4e3'],
+      morphXanthic:    ['#171003', '#473109', '#8c6112', '#d9981e', '#ffda75'],
+      morphMelanistic: ['#050506', '#121214', '#242429', '#3d3d45', '#6e6e7a'],
+      morphErythrist:  ['#170606', '#471212', '#8c2323', '#d93838', '#ff8787'],
+      morphLeucistic:  ['#1c1a17', '#544e46', '#9c9284', '#dfd3c3', '#fffaf0'],
+      morphGilded24K:  ['#1a1202', '#523906', '#a1700c', '#f0aa16', '#ffea85'],
+      morphAuroraA:    ['#041712', '#0d4738', '#1a8c6e', '#2bd9ab', '#85ffde'],
+      morphAuroraB:    ['#171104', '#47340d', '#8c661a', '#d99e2b', '#ffdb85'],
+      morphShinyStar:  ['#091418', '#153a47', '#26738c', '#42b8de', '#c2f7ff'],
+      morphShinyPrism: ['#160918', '#421647', '#82288c', '#cf42de', '#fcbdff'],
+      morphShinySolar: ['#181004', '#472f0a', '#8c5c12', '#de931c', '#fff0a6'],
+      morphGalaxyDeep: ['#070512', '#17113b', '#362682', '#6a4cd9', '#d1c2ff'],
+      morphGalaxyTeal: ['#041214', '#0b3840', '#187282', '#2ec2db', '#b8f7ff'],
+      morphMorphoBlue: ['#030d1a', '#092a54', '#1355ab', '#2689ff', '#a8d4ff'],
+      morphSunsetBfly: ['#1a0704', '#54170c', '#a83118', '#f55c2b', '#ffba82'],
+      morphPeacockPlm: ['#041410', '#0c4033', '#198268', '#2fd4ab', '#b5ffea']
+    };
+
+    const SPECIES_DB = [
+      // COMMON TIER (10)
+      { id: 'kabuto',    name: 'Japanese Kabutomushi',  latin: 'Allomyrina dichotoma',      family: 'Rhino',   rarity: 'Common',   minMm: 48,  maxMm: 86,  baseVal: 130,  ramp: 'kabutoBrz',      pattern: 'gloss',    hornStyle: 'kabuto_y',     power: 62, balance: 68 },
+      { id: 'eu_stag',   name: 'European Stag',         latin: 'Lucanus cervus',            family: 'Stag',    rarity: 'Common',   minMm: 45,  maxMm: 90,  baseVal: 140,  ramp: 'stagChestnut',   pattern: 'gloss',    hornStyle: 'lucanus_fork', power: 64, balance: 64 },
+      { id: 'green_jn',  name: 'Green June Scarab',     latin: 'Cotinis mutabilis',         family: 'Scarab',  rarity: 'Common',   minMm: 26,  maxMm: 44,  baseVal: 95,   ramp: 'juneEmerald',    pattern: 'striped',  hornStyle: 'scarab_flat',  power: 44, balance: 78 },
+      { id: 'shield_bg', name: 'Rainbow Shield Bug',    latin: 'Chrysocoris stollii',       family: 'Scarab',  rarity: 'Common',   minMm: 24,  maxMm: 40,  baseVal: 90,   ramp: 'shieldIridesc',  pattern: 'speckled', hornStyle: 'scarab_flat',  power: 42, balance: 80 },
+      { id: 'sawtooth',  name: 'Sawtooth Stag',         latin: 'Prosopocoilus inclinatus',  family: 'Stag',    rarity: 'Common',   minMm: 42,  maxMm: 76,  baseVal: 125,  ramp: 'mahogany',       pattern: 'gloss',    hornStyle: 'saw_curve',    power: 58, balance: 70 },
+      { id: 'flower_cf', name: 'Emerald Flower Chafer', latin: 'Protaetia speciosissima',   family: 'Scarab',  rarity: 'Common',   minMm: 28,  maxMm: 46,  baseVal: 105,  ramp: 'lamprimaTeal',   pattern: 'gloss',    hornStyle: 'scarab_flat',  power: 48, balance: 76 },
+      { id: 'rose_cf',   name: 'Copper Rose Chafer',    latin: 'Cetonia aurata',            family: 'Scarab',  rarity: 'Common',   minMm: 22,  maxMm: 38,  baseVal: 92,   ramp: 'tarandusCopper', pattern: 'gloss',    hornStyle: 'scarab_flat',  power: 43, balance: 79 },
+      { id: 'cockchaf',  name: 'May Dusk Cockchafer',   latin: 'Melolontha melolontha',     family: 'Scarab',  rarity: 'Common',   minMm: 25,  maxMm: 42,  baseVal: 98,   ramp: 'kabutoBrz',      pattern: 'ribbed',   hornStyle: 'scarab_flat',  power: 45, balance: 75 },
+      { id: 'lesser_st', name: 'Lesser Pinch Stag',     latin: 'Dorcus parallelipipedus',   family: 'Stag',    rarity: 'Common',   minMm: 26,  maxMm: 44,  baseVal: 110,  ramp: 'dorcusPitch',    pattern: 'ribbed',   hornStyle: 'dorcus_blade', power: 52, balance: 74 },
+      { id: 'coconut_r', name: 'Asiatic Palm Rhino',    latin: 'Oryctes rhinoceros',        family: 'Rhino',   rarity: 'Common',   minMm: 40,  maxMm: 68,  baseVal: 135,  ramp: 'oxObsidian',     pattern: 'gloss',    hornStyle: 'megasoma_up',  power: 63, balance: 71 },
+
+      // UNCOMMON TIER (10)
+      { id: 'atlas',     name: 'Atlas Beetle',          latin: 'Chalcosoma atlas',          family: 'Rhino',   rarity: 'Uncommon', minMm: 74,  maxMm: 132, baseVal: 290,  ramp: 'atlasTeal',      pattern: 'gloss',    hornStyle: 'atlas_tri',    power: 78, balance: 70 },
+      { id: 'rainbow_s', name: 'Rainbow Stag',          latin: 'Phalacrognathus muelleri',  family: 'Stag',    rarity: 'Uncommon', minMm: 48,  maxMm: 82,  baseVal: 270,  ramp: 'rainbowPrism',   pattern: 'gloss',    hornStyle: 'up_scoop',     power: 65, balance: 76 },
+      { id: 'ox_beetle', name: 'Ox Beetle',             latin: 'Strategus aloeus',          family: 'Rhino',   rarity: 'Uncommon', minMm: 46,  maxMm: 78,  baseVal: 230,  ramp: 'oxObsidian',     pattern: 'ribbed',   hornStyle: 'ox_trident',   power: 72, balance: 74 },
+      { id: 'weevil',    name: 'Jewel Pine Weevil',     latin: 'Eupholus schoenherri',      family: 'Scarab',  rarity: 'Uncommon', minMm: 28,  maxMm: 46,  baseVal: 215,  ramp: 'weevilCyan',     pattern: 'striped',  hornStyle: 'weevil_snout', power: 50, balance: 84 },
+      { id: 'dorcus',    name: 'Dorcus Titan Stag',     latin: 'Dorcus titanus',            family: 'Stag',    rarity: 'Uncommon', minMm: 66,  maxMm: 114, baseVal: 320,  ramp: 'dorcusPitch',    pattern: 'ribbed',   hornStyle: 'dorcus_blade', power: 82, balance: 75 },
+      { id: 'golden_st', name: 'Golden Stag Beetle',    latin: 'Lamprima aurata',           family: 'Stag',    rarity: 'Uncommon', minMm: 34,  maxMm: 56,  baseVal: 245,  ramp: 'chrysinaGold',   pattern: 'gloss',    hornStyle: 'up_scoop',     power: 56, balance: 82 },
+      { id: 'triceratp', name: 'Triceratops Rhino',     latin: 'Phileurus truncatus',       family: 'Rhino',   rarity: 'Uncommon', minMm: 52,  maxMm: 88,  baseVal: 260,  ramp: 'oxObsidian',     pattern: 'ribbed',   hornStyle: 'ox_trident',   power: 74, balance: 72 },
+      { id: 'bicolor_s', name: 'Bicolor Helmet Stag',   latin: 'Hexarthrius parryi',        family: 'Stag',    rarity: 'Uncommon', minMm: 58,  maxMm: 94,  baseVal: 285,  ramp: 'oniGold',        pattern: 'bicolor',  hornStyle: 'saw_curve',    power: 73, balance: 73 },
+      { id: 'jade_cf',   name: 'Formosan Jade Chafer',  latin: 'Dicranocephalus wallichi',  family: 'Scarab',  rarity: 'Uncommon', minMm: 32,  maxMm: 50,  baseVal: 240,  ramp: 'juneEmerald',    pattern: 'velvet',   hornStyle: 'kabuto_y',     power: 54, balance: 81 },
+      { id: 'grapevine', name: 'Spotted Pelidnota',     latin: 'Pelidnota punctata',        family: 'Scarab',  rarity: 'Uncommon', minMm: 30,  maxMm: 48,  baseVal: 225,  ramp: 'giraffeOchre',   pattern: 'speckled', hornStyle: 'scarab_flat',  power: 52, balance: 80 },
+
+      // RARE TIER (10)
+      { id: 'giraffe',   name: 'Giraffe Stag',          latin: 'Prosopocoilus giraffa',     family: 'Stag',    rarity: 'Rare',     minMm: 78,  maxMm: 124, baseVal: 540,  ramp: 'giraffeOchre',   pattern: 'gloss',    hornStyle: 'giraffe_long', power: 84, balance: 72 },
+      { id: 'elephant',  name: 'Elephant Beetle',       latin: 'Megasoma elephas',          family: 'Rhino',   rarity: 'Rare',     minMm: 76,  maxMm: 136, baseVal: 590,  ramp: 'elephantVelvet', pattern: 'velvet',   hornStyle: 'megasoma_up',  power: 88, balance: 80 },
+      { id: 'chrysina',  name: 'Emerald Jewel Scarab',  latin: 'Chrysina resplendens',      family: 'Scarab',  rarity: 'Rare',     minMm: 32,  maxMm: 52,  baseVal: 520,  ramp: 'chrysinaGold',   pattern: 'gloss',    hornStyle: 'scarab_flat',  power: 60, balance: 90 },
+      { id: 'harlequin', name: 'Harlequin Beetle',      latin: 'Acrocinus longimanus',      family: 'Scarab',  rarity: 'Rare',     minMm: 58,  maxMm: 96,  baseVal: 560,  ramp: 'harlequinCoral', pattern: 'striped',  hornStyle: 'harlequin_ant',power: 70, balance: 86 },
+      { id: 'oni_stag',  name: 'Golden Oni Stag',       latin: 'Odontolabis cuvera',        family: 'Stag',    rarity: 'Rare',     minMm: 64,  maxMm: 104, baseVal: 550,  ramp: 'oniGold',        pattern: 'bicolor',  hornStyle: 'oni_pincer',   power: 83, balance: 78 },
+      { id: 'cyclommat', name: 'Elaphus Copper Stag',   latin: 'Cyclommatus elaphus',       family: 'Stag',    rarity: 'Rare',     minMm: 68,  maxMm: 108, baseVal: 575,  ramp: 'cyclommatusBrz', pattern: 'gloss',    hornStyle: 'giraffe_long', power: 81, balance: 76 },
+      { id: 'five_horn', name: 'Five-Horned Rhino',     latin: 'Eupatorus gracilicornis',   family: 'Rhino',   rarity: 'Rare',     minMm: 64,  maxMm: 102, baseVal: 585,  ramp: 'oniGold',        pattern: 'bicolor',  hornStyle: 'atlas_tri',    power: 85, balance: 77 },
+      { id: 'sacred_sc', name: 'Royal Turquoise Scarab',latin: 'Chrysophora chrysochlora',  family: 'Scarab',  rarity: 'Rare',     minMm: 36,  maxMm: 54,  baseVal: 530,  ramp: 'shieldIridesc',  pattern: 'gloss',    hornStyle: 'scarab_flat',  power: 62, balance: 88 },
+      { id: 'zebra_gol', name: 'Zebra Striped Goliath', latin: 'Goliathus meleagris',       family: 'Goliath', rarity: 'Rare',     minMm: 70,  maxMm: 106, baseVal: 610,  ramp: 'goliathSlv',     pattern: 'striped',  hornStyle: 'goliath_shovel',power: 84, balance: 86 },
+      { id: 'rhaetulus', name: 'Wrinkled Cranifer Stag',latin: 'Rhaetulus crenatus',        family: 'Stag',    rarity: 'Rare',     minMm: 54,  maxMm: 88,  baseVal: 545,  ramp: 'stagChestnut',   pattern: 'ribbed',   hornStyle: 'saw_curve',    power: 79, balance: 79 },
+
+      // EPIC TIER (10)
+      { id: 'grant_her', name: 'Western Grant Hercules',latin: 'Dynastes grantii',          family: 'Rhino',   rarity: 'Epic',     minMm: 62,  maxMm: 98,  baseVal: 820,  ramp: 'goliathAlbino',  pattern: 'speckled', hornStyle: 'hercules_lance',power: 86, balance: 82 },
+      { id: 'mars_rhin', name: 'Mars Horned Rhino',     latin: 'Megasoma mars',             family: 'Rhino',   rarity: 'Epic',     minMm: 86,  maxMm: 138, baseVal: 890,  ramp: 'neptuneJet',     pattern: 'gloss',    hornStyle: 'megasoma_up',  power: 91, balance: 84 },
+      { id: 'moellenkp', name: 'Moellenkamp Three-Horn',latin: 'Chalcosoma moellenkampi',    family: 'Rhino',   rarity: 'Epic',     minMm: 80,  maxMm: 126, baseVal: 860,  ramp: 'atlasTeal',      pattern: 'gloss',    hornStyle: 'atlas_tri',    power: 89, balance: 81 },
+      { id: 'rosenbrg',  name: 'Rosenberg Golden Stag', latin: 'Prosopocoilus rosenbergi',  family: 'Stag',    rarity: 'Epic',     minMm: 60,  maxMm: 92,  baseVal: 840,  ramp: 'oniGold',        pattern: 'gloss',    hornStyle: 'giraffe_long', power: 83, balance: 80 },
+      { id: 'mandibulr', name: 'Mandibular Giant Stag', latin: 'Hexarthrius mandibularis',  family: 'Stag',    rarity: 'Epic',     minMm: 82,  maxMm: 118, baseVal: 910,  ramp: 'mahogany',       pattern: 'gloss',    hornStyle: 'giraffe_long', power: 88, balance: 77 },
+      { id: 'alces_st',  name: 'Alces Broad-Blade Stag',latin: 'Odontolabis alces',         family: 'Stag',    rarity: 'Epic',     minMm: 74,  maxMm: 108, baseVal: 870,  ramp: 'dorcusPitch',    pattern: 'gloss',    hornStyle: 'oni_pincer',   power: 87, balance: 83 },
+      { id: 'cacicus_g', name: 'Cacicus Cloud Goliath', latin: 'Goliathus cacicus',         family: 'Goliath', rarity: 'Epic',     minMm: 76,  maxMm: 110, baseVal: 920,  ramp: 'tarandusCopper', pattern: 'striped',  hornStyle: 'goliath_shovel',power: 89, balance: 89 },
+      { id: 'gloriosus', name: 'Glorious Silver Scarab',latin: 'Chrysina gloriosa',         family: 'Scarab',  rarity: 'Epic',     minMm: 30,  maxMm: 48,  baseVal: 810,  ramp: 'lamprimaTeal',   pattern: 'striped',  hornStyle: 'scarab_flat',  power: 68, balance: 92 },
+      { id: 'torquata',  name: 'Emerald Crown Chafer',  latin: 'Mecynorhina torquata',      family: 'Goliath', rarity: 'Epic',     minMm: 58,  maxMm: 88,  baseVal: 850,  ramp: 'juneEmerald',    pattern: 'velvet',   hornStyle: 'goliath_shovel',power: 82, balance: 87 },
+      { id: 'centaur_r', name: 'African Centaur Rhino', latin: 'Augosoma centaurus',        family: 'Rhino',   rarity: 'Epic',     minMm: 68,  maxMm: 104, baseVal: 835,  ramp: 'stagChestnut',   pattern: 'gloss',    hornStyle: 'kabuto_y',     power: 86, balance: 82 },
+
+      // MYTHIC TITAN TIER (10)
+      { id: 'hercules',  name: 'Hercules Beetle',       latin: 'Dynastes hercules',         family: 'Rhino',   rarity: 'Mythic',   minMm: 112, maxMm: 182, baseVal: 1250, ramp: 'herculesOlv',    pattern: 'speckled', hornStyle: 'hercules_lance',power: 96, balance: 86 },
+      { id: 'goliath',   name: 'Regal Goliath',         latin: 'Goliathus regius',          family: 'Goliath', rarity: 'Mythic',   minMm: 82,  maxMm: 122, baseVal: 1180, ramp: 'goliathSlv',     pattern: 'striped',  hornStyle: 'goliath_shovel',power: 92, balance: 92 },
+      { id: 'neptune',   name: 'Neptune Horned Titan',  latin: 'Dynastes neptunus',         family: 'Rhino',   rarity: 'Mythic',   minMm: 106, maxMm: 168, baseVal: 1220, ramp: 'neptuneJet',     pattern: 'gloss',    hornStyle: 'neptune_twin', power: 95, balance: 84 },
+      { id: 'caucasian', name: 'Caucasian Three-Horn',  latin: 'Chalcosoma chiron',         family: 'Rhino',   rarity: 'Mythic',   minMm: 88,  maxMm: 142, baseVal: 1100, ramp: 'atlasTeal',      pattern: 'gloss',    hornStyle: 'atlas_tri',    power: 93, balance: 82 },
+      { id: 'tarandus',  name: 'Emperor Tarandus Stag', latin: 'Mesotopus tarandus',        family: 'Stag',    rarity: 'Mythic',   minMm: 68,  maxMm: 102, baseVal: 1140, ramp: 'tarandusCopper', pattern: 'gloss',    hornStyle: 'tarandus_crown',power: 90, balance: 88 },
+      { id: 'actaeon',   name: 'Actaeon Tank Rhino',    latin: 'Megasoma actaeon',          family: 'Rhino',   rarity: 'Mythic',   minMm: 96,  maxMm: 146, baseVal: 1200, ramp: 'actaeonSlate',   pattern: 'ribbed',   hornStyle: 'megasoma_up',  power: 97, balance: 90 },
+      { id: 'goliath_w', name: 'White Crown Goliath',   latin: 'Goliathus orientalis',      family: 'Goliath', rarity: 'Mythic',   minMm: 80,  maxMm: 118, baseVal: 1190, ramp: 'goliathAlbino',  pattern: 'speckled', hornStyle: 'goliath_shovel',power: 91, balance: 94 },
+      { id: 'satanas',   name: 'Satanas Cloud Titan',   latin: 'Dynastes satanas',          family: 'Rhino',   rarity: 'Mythic',   minMm: 92,  maxMm: 136, baseVal: 1280, ramp: 'oxObsidian',     pattern: 'velvet',   hornStyle: 'hercules_lance',power: 95, balance: 87 },
+      { id: 'palawan_d', name: 'Palawan Emperor Stag',  latin: 'Dorcus titanus palawanicus',family: 'Stag',    rarity: 'Mythic',   minMm: 84,  maxMm: 120, baseVal: 1240, ramp: 'dorcusPitch',    pattern: 'gloss',    hornStyle: 'dorcus_blade', power: 94, balance: 89 },
+      { id: 'titanus_l', name: 'Amazonian Titanus',     latin: 'Titanus giganteus',         family: 'Scarab',  rarity: 'Mythic',   minMm: 120, maxMm: 176, baseVal: 1350, ramp: 'mahogany',       pattern: 'ribbed',   hornStyle: 'harlequin_ant',power: 96, balance: 85 }
+    ];
+
+    const SIZE_GRADES = [
+      { id: 'XS',  label: 'XS Runt',       mmMult: 0.78, scaleMult: 0.78, valMult: 0.82, weight: 10 },
+      { id: 'S',   label: 'S Compact',     mmMult: 0.89, scaleMult: 0.89, valMult: 0.91, weight: 20 },
+      { id: 'M',   label: 'M Standard',    mmMult: 1.00, scaleMult: 1.00, valMult: 1.00, weight: 36 },
+      { id: 'L',   label: 'L Prime',       mmMult: 1.10, scaleMult: 1.10, valMult: 1.15, weight: 20 },
+      { id: 'XL',  label: 'XL Colossal',   mmMult: 1.20, scaleMult: 1.21, valMult: 1.35, weight: 10 },
+      { id: 'XXL', label: 'XXL Leviathan', mmMult: 1.32, scaleMult: 1.34, valMult: 1.65, weight: 4 }
+    ];
+
+    function getSizeGrade(id) {
+      return SIZE_GRADES.find(g => g.id === id) || SIZE_GRADES[2];
+    }
+
+    function rollSizeGrade() {
+      const total = SIZE_GRADES.reduce((a, b) => a + b.weight, 0);
+      let r = Math.random() * total;
+      for (const g of SIZE_GRADES) {
+        r -= g.weight;
+        if (r <= 0) return g;
+      }
+      return SIZE_GRADES[2];
+    }
+
+    function inferSizeGradeFromMm(sp, mm) {
+      const mid = (sp.minMm + sp.maxMm) * 0.5;
+      const ratio = mm / Math.max(1, mid);
+      if (ratio <= 0.83) return 'XS';
+      if (ratio <= 0.94) return 'S';
+      if (ratio <= 1.05) return 'M';
+      if (ratio <= 1.15) return 'L';
+      if (ratio <= 1.26) return 'XL';
+      return 'XXL';
+    }
+
+    const MORPH_DB = [
+      { id: 'Wild-Type',              mult: 1.00, weight: 58.0, ramp: null,              desc: 'Natural forest phenotype.' },
+      { id: 'Xanthic Honey',          mult: 1.45, weight: 12.0, ramp: 'morphXanthic',    desc: 'Recessive golden-amber pigmentation.' },
+      { id: 'Melanistic Pitch',       mult: 1.55, weight: 9.0,  ramp: 'morphMelanistic', desc: 'Dense hyper-melanin jet armor.' },
+      { id: 'Erythristic Mahogany',   mult: 1.75, weight: 7.0,  ramp: 'morphErythrist',  desc: 'Rich crimson-russet shell mutation.' },
+      { id: 'Leucistic Ivory',        mult: 2.25, weight: 4.5,  ramp: 'morphLeucistic',  desc: 'Rare porcelain-ivory cuticle.' },
+      { id: 'Gynandromorph Chimera',  mult: 2.90, weight: 2.8,  ramp: 'chimera',         desc: 'Bilateral split exoskeleton coloration.' },
+      { id: 'Aurora Dichroic',        mult: 3.40, weight: 2.0,  ramp: 'aurora',          desc: 'Angle-shifting jade and gold refraction.' },
+      { id: 'Gilded 24K Lattice',     mult: 4.00, weight: 1.4,  ramp: 'morphGilded24K',  desc: 'Hammered gold-leaf lattice micro-ridges.' },
+      { id: 'Shiny Starlight Cyan',   mult: 4.50, weight: 0.9,  ramp: 'morphShinyStar',  desc: 'Ultra-rare crystalline cyan sparkle glint.' },
+      { id: 'Shiny Nebula Violet',    mult: 4.85, weight: 0.7,  ramp: 'morphShinyPrism', desc: 'Ultra-rare prism-violet starlight sheen.' },
+      { id: 'Shiny Solar Flare',      mult: 5.20, weight: 0.5,  ramp: 'morphShinySolar', desc: 'Ultra-rare radiant solar corona carapace.' },
+      { id: 'Morpho Electric Blue',   mult: 5.50, weight: 0.40, ramp: 'morphMorphoBlue', desc: 'Vibrant neotropical Morpho cobalt refraction.' },
+      { id: 'Monarch Ember Sunset',   mult: 5.75, weight: 0.32, ramp: 'morphSunsetBfly', desc: 'Fiery vermilion & tangerine sunset gradient.' },
+      { id: 'Peacock Emerald Plume',  mult: 6.00, weight: 0.24, ramp: 'morphPeacockPlm', desc: 'Luminous viridian plumage with ocellated spots.' },
+      { id: 'Andromeda Spiral',       mult: 6.50, weight: 0.14, ramp: 'galaxy_spiral',   desc: 'Swirling cosmic violet & orchid galaxy nebula.' },
+      { id: 'Supernova Cosmos',       mult: 7.20, weight: 0.10, ramp: 'galaxy_cosmos',   desc: 'Deep-space stardust & turquoise cosmic rift.' }
+    ];
+
+    const BAIT_DB = [
+      { id: 'sap',     name: 'Oak Sap',          cost: 15,  rareMult: 1.0, morphMult: 1.0, desc: 'Steady forest lure' },
+      { id: 'banana',  name: 'Fermented Banana', cost: 45,  rareMult: 1.5, morphMult: 1.3, desc: '+50% Uncommon/Rare' },
+      { id: 'jelly',   name: 'Honey Pro-Jelly',  cost: 110, rareMult: 2.2, morphMult: 1.8, desc: 'Attracts large Stags & Rhinos' },
+      { id: 'nectar',  name: 'Royal Nectar',     cost: 260, rareMult: 3.4, morphMult: 2.8, desc: 'Draws Epic, Mythic & Galaxy morphs' }
+    ];
+
+    const WEATHER_DB = [
+      { id: 'clear',   name: 'Clear Canopy',   skyTop: '#0d1712', skyBot: '#182920', rareBoost: 1.0, morphBoost: 1.0 },
+      { id: 'drizzle', name: 'Warm Drizzle',   skyTop: '#0b1416', skyBot: '#162629', rareBoost: 1.35, morphBoost: 1.45 },
+      { id: 'mist',    name: 'Moonlit Mist',   skyTop: '#121715', skyBot: '#212b26', rareBoost: 1.25, morphBoost: 1.75 },
+      { id: 'surge',   name: 'Post-Storm Sap', skyTop: '#16140d', skyBot: '#292417', rareBoost: 1.65, morphBoost: 1.30 }
+    ];
+
+    const NET_TIERS = [
+      { tier: 1, name: 'Bamboo Hoop Net',     cost: 0,    zoneWidth: 0.44, goldWidth: 0.16, speed: 0.82 },
+      { tier: 2, name: 'Silk Mesh Net',       cost: 280,  zoneWidth: 0.52, goldWidth: 0.20, speed: 0.72 },
+      { tier: 3, name: 'Carbon Telescopic',   cost: 750,  zoneWidth: 0.60, goldWidth: 0.25, speed: 0.62 },
+      { tier: 4, name: 'Master Botanist Net', cost: 1800, zoneWidth: 0.68, goldWidth: 0.30, speed: 0.52 }
+    ];
+
+    const SUBSTRATE_DB = [
+      { id: 'litter', name: 'Standard Leaf Litter',   cost: 60,  watches: 2, mmBonus: 1.04, purityBonus: 3 },
+      { id: 'flake',  name: 'Fermented Oak Flake',    cost: 160, watches: 3, mmBonus: 1.09, purityBonus: 7 },
+      { id: 'kinshi', name: 'White-Rot Kinshi Jar',   cost: 340, watches: 4, mmBonus: 1.15, purityBonus: 12 }
+    ];
+
+    const TRAIT_DB = [
+      { id: 'Heavyweight Frame', desc: '+8% ceiling mm & +14% gram mass' },
+      { id: 'Mirror Chitin',     desc: '+15% shell luster conditioning' },
+      { id: 'Iron Tarsi',        desc: '+18% Sumo Hunker/Brace stability' },
+      { id: 'Prism Carrier',     desc: 'Boosts rare/galaxy morph hatch odds' },
+      { id: 'Purebred Apex',     desc: '+12% appraised collector value' }
+    ];
+
+    // ============================================================================
+    // 2. WEB AUDIO API CHIPTUNE / NATURE SYNTHESIZER
+    // ============================================================================
+    let audioCtx = null;
+    function playSfx(type) {
+      if (!state.sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(260, now + 0.045);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'capture') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.08);
+          osc.frequency.setValueAtTime(659.25, now + 0.16);
+          osc.frequency.setValueAtTime(880, now + 0.24);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'clash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(58, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'gavel') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.07);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'warn') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+      } catch (e) {}
+    }
+
+    // ============================================================================
+    // 3. GAME STATE & SPECIMEN LOGIC
+    // ============================================================================
+    const SAVE_KEY = 'elytra_coleoptera_save_v6';
+
+    function makeId() {
+      return 'b_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    }
+
+    function getSpecies(id) {
+      return SPECIES_DB.find(s => s.id === id) || SPECIES_DB[0];
+    }
+
+    function getMorph(id) {
+      return MORPH_DB.find(m => m.id === id) || MORPH_DB[0];
+    }
+
+    function computeAppraisal(b) {
+      const sp = getSpecies(b.speciesId);
+      const sizeRatio = Math.max(0, Math.min(1, (b.mm - sp.minMm) / Math.max(1, sp.maxMm - sp.minMm)));
+      const raw = sizeRatio * 34 + (b.symmetry / 100) * 24 + (b.purity / 100) * 22 + (b.luster / 100) * 20;
+      return Math.max(1, Math.min(100, Math.round(raw)));
+    }
+
+    function computeWeightGrams(b) {
+      if (b.weightGrams) return b.weightGrams;
+      const sp = getSpecies(b.speciesId);
+      const sg = getSizeGrade(b.sizeGrade || inferSizeGradeFromMm(sp, b.mm));
+      const famDensity = sp.family === 'Rhino' ? 1.32 : (sp.family === 'Goliath' ? 1.28 : (sp.family === 'Stag' ? 0.96 : 0.78));
+      const traitMult = (b.trait === 'Heavyweight Frame' || b.trait === 'Purebred Apex') ? 1.14 : 1.0;
+      const g = Math.pow(b.mm / 36, 2.35) * 3.4 * famDensity * traitMult * sg.scaleMult;
+      return Math.max(1.2, Number(g.toFixed(1)));
+    }
+
+    function calcSpecimenValue(b) {
+      const sp = getSpecies(b.speciesId);
+      const morph = getMorph(b.morph);
+      const sg = getSizeGrade(b.sizeGrade || inferSizeGradeFromMm(sp, b.mm));
+      const sizeRatio = Math.max(0, (b.mm - sp.minMm) / Math.max(1, sp.maxMm - sp.minMm));
+      const sizeMult = 0.75 + sizeRatio * 0.75;
+      const appMult = 0.65 + (b.appraisal / 100) * 0.70;
+      const winBonus = 1 + Math.min(0.45, (b.wins || 0) * 0.05);
+      const traitBonus = b.trait === 'Purebred Apex' ? 1.12 : 1.0;
+      return Math.max(25, Math.round(sp.baseVal * sizeMult * sg.valMult * morph.mult * appMult * winBonus * traitBonus));
+    }
+
+    function createBeetle(speciesId, opts = {}) {
+      const sp = getSpecies(speciesId);
+      const morph = opts.morph ? getMorph(opts.morph) : MORPH_DB[0];
+      const trait = opts.trait || 'Wild Lineage';
+      const sg = opts.sizeGrade
+        ? getSizeGrade(opts.sizeGrade)
+        : (opts.mm !== undefined ? getSizeGrade(inferSizeGradeFromMm(sp, opts.mm)) : rollSizeGrade());
+      const maxCeiling = trait === 'Heavyweight Frame'
+        ? Math.round(sp.maxMm * 1.08)
+        : (trait === 'Purebred Apex' ? Math.round(sp.maxMm * 1.06) : sp.maxMm);
+      const baseRollMm = sp.minMm + Math.pow(Math.random(), 1.25) * (maxCeiling - sp.minMm);
+      const mm = opts.mm !== undefined
+        ? opts.mm
+        : Math.max(18, Math.round(baseRollMm * sg.mmMult));
+
+      const b = {
+        uid: makeId(),
+        speciesId: sp.id,
+        name: sp.name,
+        latin: sp.latin,
+        family: sp.family,
+        rarity: sp.rarity,
+        sizeGrade: sg.id,
+        mm,
+        morph: morph.id,
+        trait,
+        symmetry: opts.symmetry || Math.min(100, Math.round(74 + Math.random() * 26)),
+        purity: opts.purity || Math.min(100, Math.round(68 + Math.random() * 32)),
+        luster: opts.luster !== undefined ? opts.luster : Math.min(100, Math.round(65 + Math.random() * 30)),
+        stamina: 100,
+        wins: 0,
+        gen: opts.gen || 'Wild',
+        locked: false,
+        scuffed: !!opts.scuffed
+      };
+      b.weightGrams = computeWeightGrams(b);
+      b.appraisal = computeAppraisal(b);
+      b.value = calcSpecimenValue(b);
+      return b;
+    }
+
+    function rollWildMorph(morphBoost = 1.0) {
+      const weighted = MORPH_DB.map(m => ({
+        m,
+        w: m.id === 'Wild-Type' ? m.weight : m.weight * morphBoost
+      }));
+      const total = weighted.reduce((acc, item) => acc + item.w, 0);
+      let r = Math.random() * total;
+      for (const item of weighted) {
+        r -= item.w;
+        if (r <= 0) return item.m;
+      }
+      return MORPH_DB[0];
+    }
+
+    let state = {
+      funds: 1250,
+      night: 1,
+      hour: 21,
+      weatherId: 'clear',
+      activeBait: 'sap',
+      netTier: 1,
+      activeTab: 'forest',
+      terrariumView: 'single',
+      terrariumSort: 'value',
+      marketTab: 'consign',
+      manualTab: 'basics',
+      sfxEnabled: true,
+      collection: [],
+      nurseryJars: [],
+      museum: [],
+      selectedTerrariumId: null,
+      breedParentA: null,
+      breedParentB: null,
+      breedSubstrate: 'flake',
+      forestBoard: [],
+      forestChecksLeft: 10,
+      selectedTreeIdx: null,
+      wildBeetle: null,
+      wildY: 560,
+      capture: { active: false, cursor: 0.15, dir: 1, startleUsed: false },
+      consignments: [],
+      sniperListings: [],
+      patronContracts: [],
+      patronDraft: {},
+      sumo: {
+        active: false,
+        playerUid: null,
+        rival: null,
+        pos: 0,
+        playerStam: 100,
+        rivalStam: 100,
+        round: 1,
+        log: ['Select a champion and enter the mossy arena log.']
+      },
+      godFlags: {
+        easyCapture: false,
+        autoWinSumo: false
+      }
+    };
+
+    function initDefaultState() {
+      const starter1 = createBeetle('kabuto', { mm: 74, sizeGrade: 'M', morph: 'Wild-Type', symmetry: 88, purity: 84, luster: 82 });
+      const starter2 = createBeetle('eu_stag', { mm: 68, sizeGrade: 'M', morph: 'Xanthic Honey', symmetry: 84, purity: 80, luster: 85 });
+      const starter3 = createBeetle('rainbow_s', { mm: 64, sizeGrade: 'L', morph: 'Wild-Type', symmetry: 90, purity: 86, luster: 91 });
+      state.collection = [starter1, starter2, starter3];
+      state.selectedTerrariumId = starter1.uid;
+      state.breedParentA = starter1.uid;
+      state.breedParentB = starter2.uid;
+      state.sumo.playerUid = starter1.uid;
+      initForestBoard(true);
+      refillSniperFeed();
+      refillPatronContracts();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          initDefaultState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+        if (!Array.isArray(state.collection) || state.collection.length === 0) {
+          initDefaultState();
+        }
+        if (!Array.isArray(state.nurseryJars)) state.nurseryJars = [];
+        if (!Array.isArray(state.museum)) state.museum = [];
+        if (!Array.isArray(state.consignments)) state.consignments = [];
+        if (!Array.isArray(state.sniperListings) || state.sniperListings.length < 4) refillSniperFeed();
+        if (!Array.isArray(state.patronContracts) || state.patronContracts.length < 3) refillPatronContracts();
+        if (!state.patronDraft) state.patronDraft = {};
+        if (!Array.isArray(state.forestBoard) || state.forestBoard.length !== 16) initForestBoard(true);
+      } catch (e) {
+        initDefaultState();
+      }
+    }
+
+    // ============================================================================
+    // 4. 1024x1024 CRISP PIXEL BUFFER & ORDERED 4x4 BAYER DITHERING ENGINE
+    // ============================================================================
+    const W = 1024;
+    const H = 1024;
+    const canvas = document.getElementById('pixel-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const imgData = ctx.createImageData(W, H);
+    const buf32 = new Uint32Array(imgData.data.buffer);
+
+    const BAYER4 = [
+      0,  8,  2, 10,
+      12, 4, 14,  6,
+      3, 11,  1,  9,
+      15, 7, 13,  5
+    ];
+
+    function hexToUint32(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = (n >> 16) & 255;
+      const g = (n >> 8) & 255;
+      const b = n & 255;
+      return (255 << 24) | (b << 16) | (g << 8) | r;
+    }
+
+    const RAMP32 = {};
+    for (const [k, arr] of Object.entries(RAMPS)) {
+      RAMP32[k] = arr.map(hexToUint32);
+    }
+
+    function setPx(x, y, col32) {
+      const ix = x | 0;
+      const iy = y | 0;
+      if (ix >= 0 && ix < W && iy >= 0 && iy < H) {
+        buf32[iy * W + ix] = col32;
+      }
+    }
+
+    function fillRectDither(x0, y0, w, h, ramp32, shadeA, shadeB, vertical = true) {
+      const xStart = Math.max(0, x0 | 0);
+      const yStart = Math.max(0, y0 | 0);
+      const xEnd = Math.min(W, (x0 + w) | 0);
+      const yEnd = Math.min(H, (y0 + h) | 0);
+      for (let y = yStart; y < yEnd; y++) {
+        const ty = vertical ? (y - y0) / Math.max(1, h) : 0;
+        const rowOff = y * W;
+        const by = (y & 3) << 2;
+        for (let x = xStart; x < xEnd; x++) {
+          const t = vertical ? ty : (x - x0) / Math.max(1, w);
+          const s = (shadeA + (shadeB - shadeA) * t) * 4;
+          const base = Math.max(0, Math.min(3, s | 0));
+          const frac = (s - base) * 16;
+          const idx = Math.min(4, base + (frac > BAYER4[by + (x & 3)] ? 1 : 0));
+          buf32[rowOff + x] = ramp32[idx];
+        }
+      }
+    }
+
+    function drawShadedEllipse(cx, cy, rx, ry, ramp32, opts = {}) {
+      const x0 = Math.max(0, (cx - rx - 3) | 0);
+      const x1 = Math.min(W - 1, (cx + rx + 3) | 0);
+      const y0 = Math.max(0, (cy - ry - 3) | 0);
+      const y1 = Math.min(H - 1, (cy + ry + 3) | 0);
+      const invRx = 1 / Math.max(1, rx);
+      const invRy = 1 / Math.max(1, ry);
+      const pat = opts.pattern || 'gloss';
+      const morphId = opts.morph || 'Wild-Type';
+      const seam = !!opts.seam;
+      const rampAlt32 = opts.rampAlt32 || ramp32;
+      const cosR = opts.rot ? Math.cos(-opts.rot) : 1;
+      const sinR = opts.rot ? Math.sin(-opts.rot) : 0;
+
+      for (let y = y0; y <= y1; y++) {
+        const dyRaw = y - cy;
+        const rowOff = y * W;
+        const by = (y & 3) << 2;
+        for (let x = x0; x <= x1; x++) {
+          const dxRaw = x - cx;
+          const dx = opts.rot ? (dxRaw * cosR - dyRaw * sinR) : dxRaw;
+          const dy = opts.rot ? (dxRaw * sinR + dyRaw * cosR) : dyRaw;
+          const nx = dx * invRx;
+          const ny = dy * invRy;
+          const d2 = nx * nx + ny * ny;
+          if (d2 > 1.0) continue;
+
+          // Crisp dark chitin rim outline on outer 6% edge
+          if (d2 > 0.89 && !opts.noRim) {
+            buf32[rowOff + x] = ramp32[0];
+            continue;
+          }
+
+          const nz = Math.sqrt(Math.max(0, 1 - d2));
+          let light = 0.44 + (-nx * 0.34 - ny * 0.30 + nz * 0.48);
+
+          if (pat === 'ribbed') {
+            light += Math.sin(nx * 24) * 0.13;
+          } else if (pat === 'striped') {
+            light += (Math.sin(nx * 19) > 0.15 ? 0.18 : -0.14);
+          } else if (pat === 'speckled') {
+            const h = ((x * 374761393 + y * 668265263) ^ (x >> 2)) & 255;
+            if (h < 22) light -= 0.36;
+          } else if (pat === 'velvet') {
+            light = 0.32 + nz * 0.36;
+          } else if (pat === 'bicolor' && ny > -0.1) {
+            light += 0.24;
+          }
+
+          // Specular highlight dome on upper-left quadrant
+          const specDist = (nx + 0.32) * (nx + 0.32) + (ny + 0.28) * (ny + 0.28);
+          if (specDist < 0.085 && pat !== 'velvet') {
+            light += (0.085 - specDist) * 3.2;
+          }
+
+          let activeRamp = ramp32;
+          if (morphId === 'Gynandromorph Chimera' && nx >= 0) {
+            activeRamp = rampAlt32;
+          } else if (morphId === 'Aurora Dichroic') {
+            const band = Math.sin((nx + ny) * 5.2 + nz * 3.0);
+            activeRamp = band > 0 ? RAMP32.morphAuroraA : RAMP32.morphAuroraB;
+          } else if (morphId === 'Gilded 24K Lattice') {
+            if (((x + y) % 14 === 0) || ((x - y + 1024) % 14 === 0)) light += 0.35;
+          } else if (morphId.startsWith('Shiny ')) {
+            const sparkle = ((x * 73856093) ^ (y * 19349663)) & 1023;
+            if (sparkle < 12) light = 0.99;
+            else light += Math.sin((nx - ny) * 8) * 0.10;
+          } else if (morphId === 'Andromeda Spiral') {
+            const ang = Math.atan2(ny, nx);
+            const rad = Math.sqrt(d2);
+            const swirl = Math.sin(ang * 2 + rad * 11);
+            activeRamp = swirl > 0 ? RAMP32.morphGalaxyDeep : RAMP32.morphGalaxyTeal;
+            const star = ((x * 918273) ^ (y * 371923)) & 2047;
+            if (star < 9) light = 0.99;
+          } else if (morphId === 'Supernova Cosmos') {
+            const nebula = Math.sin(nx * 6.5) * Math.cos(ny * 6.5);
+            activeRamp = nebula > 0.15 ? RAMP32.morphShinyPrism : (nebula < -0.15 ? RAMP32.morphGalaxyTeal : RAMP32.morphGalaxyDeep);
+            const star = ((x * 619283) ^ (y * 283741)) & 2047;
+            if (star < 14) light = 0.99;
+          } else if (morphId === 'Peacock Emerald Plume') {
+            const eyeD = (Math.abs(nx) - 0.42) * (Math.abs(nx) - 0.42) + (ny - 0.15) * (ny - 0.15);
+            if (eyeD < 0.035) activeRamp = RAMP32.morphMorphoBlue;
+            else if (eyeD < 0.07) activeRamp = RAMP32.morphGilded24K;
+          }
+
+          if (seam && Math.abs(dx) < 2.2) {
+            buf32[rowOff + x] = activeRamp[0];
+            continue;
+          }
+
+          const clamped = Math.max(0, Math.min(0.999, light));
+          const s = clamped * 4;
+          const base = s | 0;
+          const frac = (s - base) * 16;
+          const idx = Math.min(4, base + (frac > BAYER4[by + (x & 3)] ? 1 : 0));
+          buf32[rowOff + x] = activeRamp[idx];
+        }
+      }
+    }
+
+    function drawTaperedSegment(x1, y1, x2, y2, r1, r2, ramp32, steps = 28) {
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
+        const r = Math.max(2, r1 + (r2 - r1) * t);
+        drawShadedEllipse(x, y, r, r, ramp32, { noRim: r < 5 });
+      }
+    }
+
+    // ============================================================================
+    // 5. PARAMETRIC SKELETAL BEETLE RENDERER (WITH SIZE GRADE SCALING)
+    // ============================================================================
+    function drawBeetle(b, cx, cy, scale = 1.0, angle = 0) {
+      const sp = getSpecies(b.speciesId);
+      const morph = getMorph(b.morph);
+      const sg = getSizeGrade(b.sizeGrade || inferSizeGradeFromMm(sp, b.mm));
+      const sizeNorm = Math.max(0.75, Math.min(1.42, (b.mm / 85) * 0.52 + 0.56));
+      const s = scale * sizeNorm * (0.78 + sg.scaleMult * 0.24);
+
+      const baseRamp = (morph.ramp && RAMP32[morph.ramp]) ? RAMP32[morph.ramp] : (RAMP32[sp.ramp] || RAMP32.kabutoBrz);
+      const altRamp = RAMP32[sp.ramp] || RAMP32.chrysinaGold;
+      const opts = { pattern: sp.pattern, morph: b.morph, rampAlt32: altRamp };
+
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const pt = (lx, ly) => ({
+        x: cx + (lx * s * cos - ly * s * sin),
+        y: cy + (lx * s * sin + ly * s * cos)
+      });
+
+      // 1. Six articulated segmented legs with tibial spur spines & hooked tarsal claws
+      const legConfigs = [
+        { side: -1, yRoot: -32, yKnee: -64, xKnee: -62, yFoot: -96, xFoot: -82 },
+        { side:  1, yRoot: -32, yKnee: -64, xKnee:  62, yFoot: -96, xFoot:  82 },
+        { side: -1, yRoot:   4, yKnee:   8, xKnee: -72, yFoot:  24, xFoot: -94 },
+        { side:  1, yRoot:   4, yKnee:   8, xKnee:  72, yFoot:  24, xFoot:  94 },
+        { side: -1, yRoot:  38, yKnee:  68, xKnee: -66, yFoot: 104, xFoot: -84 },
+        { side:  1, yRoot:  38, yKnee:  68, xKnee:  66, yFoot: 104, xFoot:  84 }
+      ];
+      for (const lg of legConfigs) {
+        const p0 = pt(lg.side * 24, lg.yRoot);
+        const p1 = pt(lg.xKnee, lg.yKnee);
+        const p2 = pt(lg.xFoot, lg.yFoot);
+        const claw1 = pt(lg.xFoot + lg.side * 9, lg.yFoot + (lg.yFoot < 0 ? -7 : 7));
+        const claw2 = pt(lg.xFoot + lg.side * 4, lg.yFoot + (lg.yFoot < 0 ? -10 : 10));
+        const spur = pt((lg.xKnee + lg.xFoot) * 0.5 + lg.side * 7, (lg.yKnee + lg.yFoot) * 0.5);
+        drawTaperedSegment(p0.x, p0.y, p1.x, p1.y, 6.5 * s, 4.8 * s, baseRamp, 18);
+        drawTaperedSegment(p1.x, p1.y, p2.x, p2.y, 4.6 * s, 3.0 * s, baseRamp, 18);
+        drawTaperedSegment((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5, spur.x, spur.y, 2.5 * s, 1.0 * s, baseRamp, 8);
+        drawTaperedSegment(p2.x, p2.y, claw1.x, claw1.y, 2.5 * s, 1.0 * s, baseRamp, 8);
+        drawTaperedSegment(p2.x, p2.y, claw2.x, claw2.y, 2.3 * s, 1.0 * s, baseRamp, 8);
+      }
+
+      // 2. Abdomen & Elytra (wing cases with shoulder humeral calli & center suture)
+      const elytraW = sp.family === 'Goliath' ? 46 : (sp.family === 'Scarab' ? 43 : 40);
+      const elytraH = sp.family === 'Goliath' ? 60 : (sp.family === 'Scarab' ? 52 : 58);
+      const pAbd = pt(0, 34);
+      drawShadedEllipse(pAbd.x, pAbd.y, elytraW * s, elytraH * s, baseRamp, { ...opts, seam: true, rot: angle });
+
+      // Shoulder humeral calli highlights
+      const pShL = pt(-elytraW * 0.58, -6);
+      const pShR = pt( elytraW * 0.58, -6);
+      drawShadedEllipse(pShL.x, pShL.y, 9 * s, 12 * s, baseRamp, { ...opts, noRim: true, rot: angle });
+      drawShadedEllipse(pShR.x, pShR.y, 9 * s, 12 * s, baseRamp, { ...opts, noRim: true, rot: angle });
+
+      // Triangular Scutellum plate
+      const pScut = pt(0, -16);
+      drawShadedEllipse(pScut.x, pScut.y, 9 * s, 8 * s, baseRamp, { ...opts, rot: angle });
+
+      // 3. Pronotum (Thorax Shield with lateral flanges)
+      const pThorax = pt(0, -34);
+      const thW = sp.family === 'Goliath' ? 42 : 38;
+      const thH = sp.family === 'Rhino' ? 28 : 25;
+      drawShadedEllipse(pThorax.x, pThorax.y, thW * s, thH * s, baseRamp, { ...opts, rot: angle });
+
+      // 4. Head Capsule, Compound Eyes & Clubbed Antennae
+      const pHead = pt(0, -60);
+      drawShadedEllipse(pHead.x, pHead.y, 22 * s, 15 * s, baseRamp, { ...opts, rot: angle });
+      const eyeL = pt(-20, -61);
+      const eyeR = pt( 20, -61);
+      drawShadedEllipse(eyeL.x, eyeL.y, 4.5 * s, 5.5 * s, RAMP32.oxObsidian, { noRim: true });
+      drawShadedEllipse(eyeR.x, eyeR.y, 4.5 * s, 5.5 * s, RAMP32.oxObsidian, { noRim: true });
+
+      const antL1 = pt(-22, -68), antL2 = pt(-38, -80), antL3 = pt(-46, -75);
+      const antR1 = pt( 22, -68), antR2 = pt( 38, -80), antR3 = pt( 46, -75);
+      drawTaperedSegment(antL1.x, antL1.y, antL2.x, antL2.y, 2.2 * s, 1.5 * s, baseRamp, 8);
+      drawTaperedSegment(antL2.x, antL2.y, antL3.x, antL3.y, 1.8 * s, 3.0 * s, baseRamp, 6);
+      drawTaperedSegment(antR1.x, antR1.y, antR2.x, antR2.y, 2.2 * s, 1.5 * s, baseRamp, 8);
+      drawTaperedSegment(antR2.x, antR2.y, antR3.x, antR3.y, 1.8 * s, 3.0 * s, baseRamp, 6);
+
+      // 5. Species-Specific Procedural Horns & Serrated Mandibles
+      const hs = sp.hornStyle;
+      if (hs === 'lucanus_fork' || hs === 'giraffe_long' || hs === 'saw_curve' || hs === 'dorcus_blade' || hs === 'oni_pincer' || hs === 'up_scoop' || hs === 'tarandus_crown') {
+        const len = hs === 'giraffe_long' ? 88 : (hs === 'dorcus_blade' ? 68 : 62);
+        const spread = hs === 'oni_pincer' ? 28 : 22;
+        [-1, 1].forEach(side => {
+          const m0 = pt(side * 13, -68);
+          const m1 = pt(side * spread, -68 - len * 0.55);
+          const m2 = pt(side * (hs === 'tarandus_crown' ? 18 : 8), -68 - len);
+          drawTaperedSegment(m0.x, m0.y, m1.x, m1.y, 6.2 * s, 4.4 * s, baseRamp, 18);
+          drawTaperedSegment(m1.x, m1.y, m2.x, m2.y, 4.4 * s, 1.8 * s, baseRamp, 18);
+          // Inner serrated teeth
+          const t1 = pt(side * (spread * 0.55), -68 - len * 0.42);
+          const t2 = pt(side * (spread * 0.35), -68 - len * 0.72);
+          drawShadedEllipse(t1.x, t1.y, 4.2 * s, 3.0 * s, baseRamp, { noRim: true });
+          drawShadedEllipse(t2.x, t2.y, 3.4 * s, 2.5 * s, baseRamp, { noRim: true });
+          if (hs === 'lucanus_fork' || hs === 'tarandus_crown') {
+            const fork = pt(side * (spread + 10), -68 - len * 0.94);
+            drawTaperedSegment(m1.x, m1.y, fork.x, fork.y, 3.2 * s, 1.4 * s, baseRamp, 10);
+          }
+        });
+      } else if (hs === 'hercules_lance' || hs === 'neptune_twin') {
+        const h0 = pt(0, -44);
+        const h1 = pt(0, -148);
+        const c0 = pt(0, -68);
+        const c1 = pt(0, -134);
+        drawTaperedSegment(h0.x, h0.y, h1.x, h1.y, 9.5 * s, 3.2 * s, baseRamp, 28);
+        drawTaperedSegment(c0.x, c0.y, c1.x, c1.y, 6.5 * s, 2.4 * s, baseRamp, 22);
+        if (hs === 'neptune_twin') {
+          [-1, 1].forEach(side => {
+            const s0 = pt(side * 16, -46);
+            const s1 = pt(side * 22, -104);
+            drawTaperedSegment(s0.x, s0.y, s1.x, s1.y, 4.5 * s, 1.6 * s, baseRamp, 14);
+          });
+        }
+      } else if (hs === 'atlas_tri' || hs === 'ox_trident') {
+        const c0 = pt(0, -66);
+        const c1 = pt(0, -126);
+        drawTaperedSegment(c0.x, c0.y, c1.x, c1.y, 7.0 * s, 2.2 * s, baseRamp, 20);
+        [-1, 1].forEach(side => {
+          const p0 = pt(side * 22, -42);
+          const p1 = pt(side * 34, -84);
+          const p2 = pt(side * 16, -124);
+          drawTaperedSegment(p0.x, p0.y, p1.x, p1.y, 7.5 * s, 5.2 * s, baseRamp, 16);
+          drawTaperedSegment(p1.x, p1.y, p2.x, p2.y, 5.2 * s, 2.0 * s, baseRamp, 16);
+        });
+      } else if (hs === 'kabuto_y' || hs === 'megasoma_up') {
+        const h0 = pt(0, -64);
+        const h1 = pt(0, -118);
+        drawTaperedSegment(h0.x, h0.y, h1.x, h1.y, 8.0 * s, 4.2 * s, baseRamp, 20);
+        if (hs === 'kabuto_y') {
+          [-1, 1].forEach(side => {
+            const f0 = pt(0, -112);
+            const f1 = pt(side * 16, -130);
+            drawTaperedSegment(f0.x, f0.y, f1.x, f1.y, 4.0 * s, 1.8 * s, baseRamp, 10);
+          });
+        }
+      } else if (hs === 'goliath_shovel') {
+        const s0 = pt(0, -70);
+        drawShadedEllipse(s0.x, s0.y, 16 * s, 9 * s, baseRamp, { rot: angle });
+      } else if (hs === 'harlequin_ant') {
+        [-1, 1].forEach(side => {
+          const a0 = pt(side * 14, -68);
+          const a1 = pt(side * 76, -128);
+          drawTaperedSegment(a0.x, a0.y, a1.x, a1.y, 3.2 * s, 1.2 * s, baseRamp, 22);
+        });
+      } else if (hs === 'weevil_snout') {
+        const w0 = pt(0, -68);
+        const w1 = pt(0, -96);
+        drawTaperedSegment(w0.x, w0.y, w1.x, w1.y, 5.5 * s, 3.6 * s, baseRamp, 12);
+      }
+    }
+
+    // ============================================================================
+    // 6. SCENE RENDERERS (FIBROUS CEDAR BARK, TOP-5 TANK, MUSEUM, SUMO LOG)
+    // ============================================================================
+    function drawFibrousTrunk(xLeft, width) {
+      const barkRamp = RAMP32.kabutoBrz;
+      const mossRamp = RAMP32.juneEmerald;
+      for (let y = 0; y < H; y++) {
+        const rowOff = y * W;
+        const by = (y & 3) << 2;
+        for (let x = xLeft; x < xLeft + width; x++) {
+          const nx = (x - xLeft) / width;
+          const cylShade = Math.sin(nx * Math.PI) * 0.72;
+          // Vertical fibrous bark plates & jagged fissures
+          const plate = Math.sin(x * 0.14 + Math.sin(y * 0.018) * 1.4) * 0.18;
+          const grain = Math.sin(x * 0.55 + Math.cos(y * 0.06) * 2.2) * 0.09;
+          const fissure = ((Math.sin(x * 0.075 + Math.sin(y * 0.012) * 2.0) > 0.86) && ((y + x * 3) % 90 < 62)) ? -0.34 : 0;
+          const light = Math.max(0.02, Math.min(0.98, cylShade + plate + grain + fissure));
+          const s = light * 4;
+          const base = s | 0;
+          const frac = (s - base) * 16;
+          const idx = Math.min(4, base + (frac > BAYER4[by + (x & 3)] ? 1 : 0));
+          buf32[rowOff + x] = barkRamp[idx];
+        }
+      }
+      // Lichen & moss cushions clinging to trunk flanks
+      drawShadedEllipse(xLeft + 48, 260, 44, 68, mossRamp, { pattern: 'velvet' });
+      drawShadedEllipse(xLeft + width - 52, 680, 48, 84, mossRamp, { pattern: 'velvet' });
+    }
+
+    function drawForestScene(timeSec) {
+      const w = WEATHER_DB.find(item => item.id === state.weatherId) || WEATHER_DB[0];
+      const skyRamp = [hexToUint32('#080d0a'), hexToUint32(w.skyTop), hexToUint32(w.skyBot), hexToUint32('#24382c'), hexToUint32('#d6c69c')];
+      fillRectDither(0, 0, W, H, skyRamp, 0.12, 0.68, true);
+
+      // Moon disc & canopy silhouettes
+      drawShadedEllipse(165, 155, 64, 64, skyRamp, { noRim: true });
+      drawFibrousTrunk(290, 444);
+
+      // Sap lure sheen on bark
+      const sapColors = {
+        sap: RAMP32.giraffeOchre,
+        banana: RAMP32.morphXanthic,
+        jelly: RAMP32.juneEmerald,
+        nectar: RAMP32.morphGilded24K
+      };
+      const sapRamp = sapColors[state.activeBait] || RAMP32.giraffeOchre;
+      drawShadedEllipse(512, 535, 66, 128, sapRamp, { pattern: 'gloss', noRim: true });
+
+      // Drifting fireflies
+      for (let i = 0; i < 14; i++) {
+        const fx = (120 + i * 67 + Math.sin(timeSec * 0.9 + i) * 36) | 0;
+        const fy = (140 + ((i * 59) % 720) + Math.cos(timeSec * 1.2 + i) * 24) | 0;
+        drawShadedEllipse(fx, fy, 4, 4, RAMP32.morphGilded24K, { noRim: true });
+      }
+
+      // Active beetle crawling onto bark
+      if (state.wildBeetle) {
+        if (state.wildY > 515) state.wildY -= 2.4;
+        const sway = Math.sin(timeSec * 3.2) * 0.04;
+        drawBeetle(state.wildBeetle, 512, state.wildY, 1.38, sway);
+      }
+
+      // Precision capture timing bar overlay
+      if (state.capture.active && state.wildBeetle) {
+        const net = NET_TIERS.find(n => n.tier === state.netTier) || NET_TIERS[0];
+        const zw = state.godFlags.easyCapture ? 0.80 : net.zoneWidth;
+        const gw = state.godFlags.easyCapture ? 0.45 : net.goldWidth;
+        const barX = 162, barY = 890, barW = 700, barH = 44;
+
+        fillRectDither(barX - 6, barY - 6, barW + 12, barH + 12, RAMP32.oxObsidian, 0.1, 0.2, false);
+        fillRectDither(barX, barY, barW, barH, RAMP32.mahogany, 0.35, 0.45, false);
+
+        const gzX = barX + ((0.5 - zw * 0.5) * barW) | 0;
+        const gzW = (zw * barW) | 0;
+        fillRectDither(gzX, barY, gzW, barH, RAMP32.juneEmerald, 0.55, 0.72, false);
+
+        const gdX = barX + ((0.5 - gw * 0.5) * barW) | 0;
+        const gdW = (gw * barW) | 0;
+        fillRectDither(gdX, barY, gdW, barH, RAMP32.morphGilded24K, 0.68, 0.88, false);
+
+        const curX = barX + (state.capture.cursor * barW) | 0;
+        fillRectDither(curX - 6, barY - 10, 12, barH + 20, RAMP32.morphLeucistic, 0.85, 0.98, false);
+      }
+    }
+
+    function drawTerrariumScene(timeSec) {
+      fillRectDither(0, 0, W, H, RAMP32.oxObsidian, 0.12, 0.32, true);
+      // Terrarium moss floor & cedar cork branch
+      fillRectDither(48, 720, 928, 256, RAMP32.juneEmerald, 0.28, 0.54, true);
+      drawShadedEllipse(512, 650, 390, 62, RAMP32.kabutoBrz, { pattern: 'ribbed' });
+
+      if (state.terrariumView === 'top5') {
+        const top5 = [...state.collection].sort((a, b) => b.value - a.value).slice(0, 5);
+        const slots = [
+          { x: 260, y: 470, baseA:  0.22 },
+          { x: 760, y: 480, baseA: -0.24 },
+          { x: 512, y: 540, baseA:  0.04 },
+          { x: 310, y: 740, baseA:  0.18 },
+          { x: 720, y: 745, baseA: -0.16 }
+        ];
+        top5.forEach((b, i) => {
+          const sl = slots[i];
+          const dx = Math.sin(timeSec * 0.9 + i * 1.7) * 28;
+          const dy = Math.cos(timeSec * 0.7 + i * 2.1) * 18;
+          const ang = sl.baseA + Math.sin(timeSec * 1.1 + i) * 0.14;
+          drawBeetle(b, sl.x + dx, sl.y + dy, 0.96, ang);
+        });
+      } else {
+        const b = getSelectedTerrariumBeetle();
+        if (b) {
+          const breathe = Math.sin(timeSec * 2.0) * 0.03;
+          drawBeetle(b, 512, 505, 1.72, breathe);
+        }
+      }
+
+      // Glass enclosure frame highlights
+      fillRectDither(36, 36, 952, 14, RAMP32.goliathSlv, 0.55, 0.75, false);
+      fillRectDither(36, 974, 952, 14, RAMP32.goliathSlv, 0.45, 0.65, false);
+      fillRectDither(36, 36, 14, 952, RAMP32.goliathSlv, 0.55, 0.75, true);
+      fillRectDither(974, 36, 14, 952, RAMP32.goliathSlv, 0.45, 0.65, true);
+    }
+
+    function drawMuseumScene(timeSec) {
+      // Rich cedar shadowbox frame & emerald museum velvet backing
+      fillRectDither(0, 0, W, H, RAMP32.kabutoBrz, 0.25, 0.52, true);
+      fillRectDither(64, 64, 896, 896, RAMP32.lamprimaTeal, 0.14, 0.28, true);
+
+      const slots = [
+        { x: 250, y: 265 }, { x: 512, y: 265 }, { x: 774, y: 265 },
+        { x: 250, y: 530 }, { x: 512, y: 530 }, { x: 774, y: 530 },
+        { x: 250, y: 795 }, { x: 512, y: 795 }, { x: 774, y: 795 }
+      ];
+      slots.forEach((sl, idx) => {
+        fillRectDither(sl.x - 104, sl.y - 104, 208, 208, RAMP32.oxObsidian, 0.18, 0.30, true);
+        const m = state.museum[idx];
+        if (m) {
+          drawBeetle(m, sl.x, sl.y - 8, 0.84, 0);
+          fillRectDither(sl.x - 66, sl.y + 82, 132, 16, RAMP32.morphGilded24K, 0.55, 0.80, false);
+        }
+      });
+    }
+
+    function drawSumoScene(timeSec) {
+      fillRectDither(0, 0, W, H, RAMP32.juneEmerald, 0.08, 0.22, true);
+      // Horizontal mossy sumo arena log
+      fillRectDither(40, 440, 944, 210, RAMP32.kabutoBrz, 0.22, 0.58, true);
+      fillRectDither(60, 430, 904, 34, RAMP32.juneEmerald, 0.42, 0.68, false);
+      // Out-of-bounds ring markers
+      fillRectDither(115, 420, 14, 240, RAMP32.morphGilded24K, 0.6, 0.85, true);
+      fillRectDither(895, 420, 14, 240, RAMP32.morphGilded24K, 0.6, 0.85, true);
+
+      const player = getSumoPlayerBeetle();
+      const offsetPx = state.sumo.pos * 3.1;
+      if (player) {
+        drawBeetle(player, 370 + offsetPx, 520, 1.18, Math.PI * 0.5);
+      }
+      if (state.sumo.active && state.sumo.rival) {
+        drawBeetle(state.sumo.rival, 654 + offsetPx, 520, 1.18, -Math.PI * 0.5);
+      }
+    }
+
+    function drawMarketScene(timeSec) {
+      fillRectDither(0, 0, W, H, RAMP32.elephantVelvet, 0.12, 0.30, true);
+      drawShadedEllipse(512, 660, 290, 90, RAMP32.kabutoBrz, { pattern: 'ribbed' });
+      drawShadedEllipse(512, 635, 250, 68, RAMP32.morphGilded24K, { pattern: 'gloss' });
+      const active = getSelectedTerrariumBeetle();
+      if (active) {
+        drawBeetle(active, 512, 475, 1.62, Math.sin(timeSec * 1.1) * 0.16);
+      }
+    }
+
+    // ============================================================================
+    // 7. HELPER GETTERS, MUSEUM, NURSERY, SUMO & 15-SECOND MARKET ENGINES
+    // ============================================================================
+    function getSelectedTerrariumBeetle() {
+      return state.collection.find(b => b.uid === state.selectedTerrariumId) || state.collection[0] || null;
+    }
+
+    function getSumoPlayerBeetle() {
+      return state.collection.find(b => b.uid === state.sumo.playerUid) || getSelectedTerrariumBeetle();
+    }
+
+    function getSortedCollection() {
+      const arr = [...state.collection];
+      const mode = state.terrariumSort || 'value';
+      if (mode === 'weight') {
+        arr.sort((a, b) => computeWeightGrams(b) - computeWeightGrams(a));
+      } else if (mode === 'score') {
+        arr.sort((a, b) => b.appraisal - a.appraisal);
+      } else if (mode === 'mm') {
+        arr.sort((a, b) => b.mm - a.mm);
+      } else if (mode === 'locked') {
+        arr.sort((a, b) => (b.locked === a.locked ? b.value - a.value : (b.locked ? 1 : -1)));
+      } else {
+        arr.sort((a, b) => b.value - a.value);
+      }
+      return arr;
+    }
+
+    function getFieldRank() {
+      const totalVal = state.collection.reduce((s, b) => s + b.value, 0) + state.museum.reduce((s, m) => s + m.value, 0);
+      if (totalVal > 18000) return 'Grand Curator';
+      if (totalVal > 8000) return 'Master Taxonomist';
+      if (totalVal > 3200) return 'Senior Naturalist';
+      return 'Field Scout';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function updateTopHud() {
+      document.getElementById('hud-funds').textContent = `$${state.funds.toLocaleString()}`;
+      document.getElementById('hud-rank').textContent = getFieldRank();
+      const active = getSelectedTerrariumBeetle();
+      document.getElementById('hud-active').textContent = active ? `${active.name.split(' ')[0]} ${active.mm}mm` : 'No Active';
+      document.getElementById('hud-clock').textContent = `GROVE #${state.night} · ${state.forestChecksLeft}/10 CHECKS`;
+      const w = WEATHER_DB.find(item => item.id === state.weatherId) || WEATHER_DB[0];
+      document.getElementById('hud-weather').textContent = w.name;
+    }
+
+    function switchTab(tab) {
+      playSfx('click');
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      renderDrawer();
+    }
+
+    function generateTreeEncounter() {
+      const bait = BAIT_DB.find(b => b.id === state.activeBait) || BAIT_DB[0];
+      const weather = WEATHER_DB.find(w => w.id === state.weatherId) || WEATHER_DB[0];
+      const rBoost = bait.rareMult * weather.rareBoost;
+      const mBoost = bait.morphMult * weather.morphBoost;
+
+      const emptyChance = Math.max(0.08, 0.24 - (rBoost - 1) * 0.05);
+      if (Math.random() < emptyChance) return null;
+
+      const tierWeights = {
+        Common: 44,
+        Uncommon: 26 * Math.sqrt(rBoost),
+        Rare: 15 * rBoost,
+        Epic: 9 * Math.pow(rBoost, 1.08),
+        Mythic: 6 * Math.pow(rBoost, 1.15)
+      };
+
+      const pool = SPECIES_DB.map(sp => ({ sp, w: tierWeights[sp.rarity] || 10 }));
+      const total = pool.reduce((a, b) => a + b.w, 0);
+      let roll = Math.random() * total;
+      let chosen = SPECIES_DB[0];
+      for (const item of pool) {
+        roll -= item.w;
+        if (roll <= 0) {
+          chosen = item.sp;
+          break;
+        }
+      }
+      const morph = rollWildMorph(mBoost);
+      return createBeetle(chosen.id, { morph: morph.id });
+    }
+
+    function initForestBoard(silent = false) {
+      state.forestBoard = Array.from({ length: 16 }, (_, idx) => ({
+        idx,
+        checked: false,
+        status: 'unexplored',
+        beetle: generateTreeEncounter()
+      }));
+      state.forestChecksLeft = 10;
+      state.selectedTreeIdx = null;
+      state.wildBeetle = null;
+      state.capture = { active: false, cursor: 0.1, dir: 1, startleUsed: false };
+
+      if (!silent) {
+        state.night += 1;
+        if (Math.random() < 0.40) {
+          state.weatherId = WEATHER_DB[Math.floor(Math.random() * WEATHER_DB.length)].id;
+        }
+        let hatchedCount = 0;
+        state.nurseryJars.forEach(jar => {
+          if (jar.watchesDone < jar.watchesTotal) {
+            jar.watchesDone += 1;
+            if (jar.watchesDone >= jar.watchesTotal) hatchedCount++;
+          }
+        });
+        if (state.museum.length > 0) {
+          const tips = state.museum.reduce((sum, m) => sum + Math.round(m.appraisal * 0.35), 0);
+          state.funds += tips;
+        }
+        playSfx('click');
+        showToast(hatchedCount > 0 ? `Board reset! ${hatchedCount} Nursery Jar(s) ready!` : '16-Tree Grove reset! 10 checks ready.');
+        updateTopHud();
+        renderDrawer();
+        saveGame();
+      }
+    }
+
+    function applyBait(baitId) {
+      const bait = BAIT_DB.find(b => b.id === baitId);
+      if (!bait) return;
+      if (state.funds < bait.cost) {
+        playSfx('warn');
+        showToast(`Need $${bait.cost} for ${bait.name}`);
+        return;
+      }
+      state.funds -= bait.cost;
+      state.activeBait = baitId;
+      state.forestBoard.forEach(t => {
+        if (!t.checked) {
+          t.beetle = generateTreeEncounter();
+        }
+      });
+      playSfx('click');
+      showToast(`Applied ${bait.name} to remaining unchecked trees!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function checkForestTree(idx) {
+      const tree = state.forestBoard[idx];
+      if (!tree) return;
+
+      if (tree.checked) {
+        state.selectedTreeIdx = idx;
+        state.wildBeetle = tree.status === 'spotted' ? tree.beetle : null;
+        state.wildY = 515;
+        state.capture = { active: false, cursor: 0.1, dir: 1, startleUsed: false };
+        playSfx('click');
+        renderDrawer();
+        return;
+      }
+
+      if (state.forestChecksLeft <= 0) {
+        playSfx('warn');
+        showToast('0 checks left! Reset the 16-tree board to keep hunting.');
+        return;
+      }
+
+      state.forestChecksLeft -= 1;
+      tree.checked = true;
+      state.selectedTreeIdx = idx;
+      state.capture = { active: false, cursor: 0.1, dir: 1, startleUsed: false };
+
+      if (tree.beetle) {
+        tree.status = 'spotted';
+        state.wildBeetle = tree.beetle;
+        state.wildY = 780;
+        playSfx('capture');
+        showToast(`Tree #${idx + 1}: Spotted [${tree.beetle.sizeGrade}] ${tree.beetle.name}!`);
+      } else {
+        tree.status = 'empty';
+        state.wildBeetle = null;
+        playSfx('click');
+        showToast(`Tree #${idx + 1}: Empty bark patch.`);
+      }
+
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function toggleCaptureAttempt() {
+      if (!state.wildBeetle) return;
+      if (!state.capture.active) {
+        playSfx('click');
+        state.capture.active = true;
+        state.capture.cursor = 0.08;
+        state.capture.dir = 1;
+        renderDrawer();
+        return;
+      }
+
+      const net = NET_TIERS.find(n => n.tier === state.netTier) || NET_TIERS[0];
+      const zw = state.godFlags.easyCapture ? 0.80 : net.zoneWidth;
+      const gw = state.godFlags.easyCapture ? 0.45 : net.goldWidth;
+      const dist = Math.abs(state.capture.cursor - 0.5);
+      const tree = state.selectedTreeIdx !== null ? state.forestBoard[state.selectedTreeIdx] : null;
+
+      if (dist <= zw * 0.5) {
+        const isGold = dist <= gw * 0.5;
+        const caught = state.wildBeetle;
+        if (isGold) {
+          caught.luster = Math.min(100, caught.luster + 10);
+          caught.appraisal = computeAppraisal(caught);
+          caught.value = calcSpecimenValue(caught);
+          state.funds += 15;
+        }
+        state.collection.push(caught);
+        state.selectedTerrariumId = caught.uid;
+        if (tree) {
+          tree.status = 'caught';
+          tree.beetle = null;
+        }
+        state.wildBeetle = null;
+        state.capture.active = false;
+        playSfx('capture');
+        showToast(`${isGold ? 'GENTLE GOLD CATCH (+$15)! ' : 'CAPTURED! '}[${caught.sizeGrade}] ${caught.name} (${caught.mm}mm · ${caught.morph})`);
+        updateTopHud();
+        renderDrawer();
+        saveGame();
+      } else if (!state.capture.startleUsed) {
+        state.capture.startleUsed = true;
+        playSfx('warn');
+        showToast('Startled! It clung to the bark—try one more swing!');
+      } else {
+        playSfx('warn');
+        showToast(`${state.wildBeetle.name} flew into the canopy!`);
+        if (tree) {
+          tree.status = 'fled';
+          tree.beetle = null;
+        }
+        state.wildBeetle = null;
+        state.capture.active = false;
+        renderDrawer();
+        saveGame();
+      }
+    }
+
+    function upgradeNet() {
+      const next = NET_TIERS.find(n => n.tier === state.netTier + 1);
+      if (!next) return;
+      if (state.funds < next.cost) {
+        playSfx('warn');
+        showToast(`Need $${next.cost} for ${next.name}`);
+        return;
+      }
+      state.funds -= next.cost;
+      state.netTier = next.tier;
+      playSfx('capture');
+      showToast(`Upgraded to ${next.name}!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function careBeetle(action) {
+      const b = getSelectedTerrariumBeetle();
+      if (!b) return;
+      const costs = { feed: 25, mist: 20, polish: 40 };
+      const cost = costs[action] || 20;
+      if (state.funds < cost) {
+        playSfx('warn');
+        showToast(`Need $${cost}`);
+        return;
+      }
+      state.funds -= cost;
+      const lusterMult = b.trait === 'Mirror Chitin' ? 1.15 : 1.0;
+      if (action === 'feed') {
+        b.stamina = Math.min(100, b.stamina + 35);
+        b.mm += 1;
+        b.weightGrams = computeWeightGrams(b);
+      } else if (action === 'mist') {
+        b.stamina = Math.min(100, b.stamina + 20);
+        b.luster = Math.min(100, Math.round(b.luster + 7 * lusterMult));
+      } else if (action === 'polish') {
+        b.luster = Math.min(100, Math.round(b.luster + 15 * lusterMult));
+        b.scuffed = false;
+      }
+      b.appraisal = computeAppraisal(b);
+      b.value = calcSpecimenValue(b);
+      playSfx('click');
+      showToast(`Conditioned ${b.name} · Score ${b.appraisal}/100 ($${b.value})`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function toggleBeetleLock(uid, ev) {
+      if (ev) ev.stopPropagation();
+      const b = state.collection.find(item => item.uid === uid);
+      if (!b) return;
+      b.locked = !b.locked;
+      playSfx('click');
+      showToast(b.locked ? `Locked ${b.name} in vault` : `Unlocked ${b.name}`);
+      renderDrawer();
+      saveGame();
+    }
+
+    function startLarvalJar() {
+      const pA = state.collection.find(b => b.uid === state.breedParentA && !b.locked);
+      const pB = state.collection.find(b => b.uid === state.breedParentB && !b.locked);
+      if (!pA || !pB || pA.uid === pB.uid) {
+        playSfx('warn');
+        showToast('Select two distinct unlocked parents.');
+        return;
+      }
+      const sub = SUBSTRATE_DB.find(s => s.id === state.breedSubstrate) || SUBSTRATE_DB[1];
+      if (state.funds < sub.cost) {
+        playSfx('warn');
+        showToast(`Need $${sub.cost} for ${sub.name}`);
+        return;
+      }
+      if (state.nurseryJars.length >= 4) {
+        playSfx('warn');
+        showToast('Maximum 4 active Larval Rearing Jars!');
+        return;
+      }
+      state.funds -= sub.cost;
+
+      const childSpecies = Math.random() < 0.55 ? pA.speciesId : pB.speciesId;
+      const sp = getSpecies(childSpecies);
+      const hasCarrier = pA.trait === 'Prism Carrier' || pB.trait === 'Prism Carrier';
+      let childMorph = 'Wild-Type';
+      if (pA.morph !== 'Wild-Type' && Math.random() < 0.45) childMorph = pA.morph;
+      else if (pB.morph !== 'Wild-Type' && Math.random() < 0.45) childMorph = pB.morph;
+      else childMorph = rollWildMorph(hasCarrier ? 3.5 : 1.8).id;
+
+      const nextGenNum = Math.max(
+        parseInt((pA.gen || 'F0').replace(/\D/g, '') || '0', 10),
+        parseInt((pB.gen || 'F0').replace(/\D/g, '') || '0', 10)
+      ) + 1;
+
+      const inheritedTrait = Math.random() < 0.72
+        ? TRAIT_DB[Math.floor(Math.random() * TRAIT_DB.length)].id
+        : (pA.trait !== 'Wild Lineage' ? pA.trait : pB.trait);
+
+      const baseMm = Math.round(((pA.mm + pB.mm) * 0.5) * sub.mmBonus + (Math.random() * 6 - 2));
+      const targetMm = Math.max(sp.minMm, Math.min(Math.round(sp.maxMm * 1.18), baseMm));
+      const targetPurity = Math.min(100, Math.round((pA.purity + pB.purity) * 0.5 + sub.purityBonus));
+
+      state.nurseryJars.push({
+        jarId: makeId(),
+        speciesId: childSpecies,
+        speciesName: sp.name,
+        substrateName: sub.name,
+        watchesDone: 0,
+        watchesTotal: sub.watches,
+        targetMm,
+        targetPurity,
+        morph: childMorph,
+        trait: inheritedTrait,
+        gen: `F${nextGenNum}`
+      });
+
+      playSfx('capture');
+      showToast(`Incubating ${sp.name} (${`F${nextGenNum}`}) in ${sub.name}!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function harvestLarvalJar(jarId) {
+      const idx = state.nurseryJars.findIndex(j => j.jarId === jarId);
+      if (idx === -1) return;
+      const jar = state.nurseryJars[idx];
+      if (jar.watchesDone < jar.watchesTotal) {
+        playSfx('warn');
+        showToast('Larva is still pupating—reset forest boards to mature!');
+        return;
+      }
+      const adult = createBeetle(jar.speciesId, {
+        mm: jar.targetMm,
+        morph: jar.morph,
+        trait: jar.trait,
+        purity: jar.targetPurity,
+        luster: 92,
+        gen: jar.gen
+      });
+      state.nurseryJars.splice(idx, 1);
+      state.collection.push(adult);
+      state.selectedTerrariumId = adult.uid;
+      playSfx('capture');
+      showToast(`Eclosed [${adult.sizeGrade}] ${adult.name} (${adult.mm}mm · ${adult.gen} · ${adult.trait})!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function mountToMuseum(uid) {
+      const idx = state.collection.findIndex(b => b.uid === uid);
+      if (idx === -1) return;
+      const b = state.collection[idx];
+      if (b.locked) {
+        playSfx('warn');
+        showToast('Unlock specimen before shadowbox mounting.');
+        return;
+      }
+      if (state.collection.length <= 1) {
+        playSfx('warn');
+        showToast('Keep at least 1 active beetle in your terrarium.');
+        return;
+      }
+      if (state.museum.length >= 9) {
+        playSfx('warn');
+        showToast('Shadowbox Museum is full (9/9 displays).');
+        return;
+      }
+      const fee = 120;
+      if (state.funds < fee) {
+        playSfx('warn');
+        showToast(`Need $${fee} cedar framing fee.`);
+        return;
+      }
+      state.funds -= fee;
+      state.collection.splice(idx, 1);
+      state.museum.push(b);
+      if (state.selectedTerrariumId === b.uid) {
+        state.selectedTerrariumId = state.collection[0]?.uid || null;
+      }
+      playSfx('gavel');
+      showToast(`Mounted ${b.name} into the Shadowbox Museum!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    // Sumo Arena Mechanics
+    function startSumoMatch() {
+      const player = getSumoPlayerBeetle();
+      if (!player) return;
+      if (player.stamina < 20) {
+        playSfx('warn');
+        showToast('Your beetle is exhausted! Feed it in the Terrarium first.');
+        return;
+      }
+      const sp = SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)];
+      const rivalMm = Math.max(sp.minMm, Math.min(sp.maxMm, Math.round(player.mm * (0.88 + Math.random() * 0.22))));
+      const rivalMorph = rollWildMorph(1.4).id;
+      const rival = createBeetle(sp.id, { mm: rivalMm, morph: rivalMorph });
+
+      state.sumo.active = true;
+      state.sumo.rival = rival;
+      state.sumo.pos = 0;
+      state.sumo.playerStam = player.stamina;
+      state.sumo.rivalStam = 100;
+      state.sumo.round = 1;
+      state.sumo.log = [`RIVAL CHALLENGER: [${rival.sizeGrade}] ${rival.name} (${rival.mm}mm · ${rival.morph}) steps onto the mossy log!`];
+      playSfx('clash');
+      renderDrawer();
+    }
+
+    function executeSumoMove(playerMove) {
+      if (!state.sumo.active || !state.sumo.rival) return;
+      const player = getSumoPlayerBeetle();
+      const rival = state.sumo.rival;
+      const pSp = getSpecies(player.speciesId);
+      const rSp = getSpecies(rival.speciesId);
+
+      const moves = ['brace', 'scoop', 'throw'];
+      const rivalMove = moves[Math.floor(Math.random() * moves.length)];
+
+      // Rock-paper-scissors leverage advantage: scoop beats brace, throw beats scoop, brace beats throw
+      let advantage = 1.0;
+      let outcomeNote = 'Even clash';
+      if (
+        (playerMove === 'scoop' && rivalMove === 'brace') ||
+        (playerMove === 'throw' && rivalMove === 'scoop') ||
+        (playerMove === 'brace' && rivalMove === 'throw')
+      ) {
+        advantage = 1.38;
+        outcomeNote = 'COUNTER LEVERAGE!';
+      } else if (playerMove !== rivalMove) {
+        advantage = 0.72;
+        outcomeNote = 'Countered by rival';
+      }
+
+      const traitBonus = (playerMove === 'brace' && player.trait === 'Iron Tarsi') ? 1.18 : 1.0;
+      const pForce = (pSp.power * 0.6 + player.mm * 0.42) * advantage * traitBonus * (0.85 + Math.random() * 0.3);
+      const rForce = (rSp.power * 0.6 + rival.mm * 0.42) * (0.85 + Math.random() * 0.3);
+      const netPush = state.godFlags.autoWinSumo ? 95 : Math.round((pForce - rForce) * 0.85);
+
+      state.sumo.pos = Math.max(-100, Math.min(100, state.sumo.pos + netPush));
+      state.sumo.playerStam = Math.max(0, state.sumo.playerStam - 12);
+      state.sumo.rivalStam = Math.max(0, state.sumo.rivalStam - 14);
+
+      const line = `R${state.sumo.round}: You [${playerMove.toUpperCase()}] vs Rival [${rivalMove.toUpperCase()}] · ${outcomeNote} (${netPush >= 0 ? '+' : ''}${netPush} push)`;
+      state.sumo.log.unshift(line);
+      state.sumo.round += 1;
+      playSfx('clash');
+
+      if (state.sumo.pos >= 82 || state.sumo.rivalStam <= 0) {
+        const purse = Math.round(140 + rival.value * 0.25);
+        state.funds += purse;
+        player.wins = (player.wins || 0) + 1;
+        player.stamina = Math.max(15, state.sumo.playerStam);
+        player.value = calcSpecimenValue(player);
+        state.sumo.active = false;
+        state.sumo.log.unshift(`VICTORY! Ring-out win! Earned $${purse} & +1 Champion Prestige.`);
+        playSfx('gavel');
+        showToast(`Sumo Victory! +$${purse}`);
+        updateTopHud();
+        saveGame();
+      } else if (state.sumo.pos <= -82 || state.sumo.playerStam <= 0) {
+        player.stamina = 15;
+        state.sumo.active = false;
+        state.sumo.log.unshift('DEFEAT! Pushed off the mossy log.');
+        playSfx('warn');
+        showToast('Defeated in the Sumo Arena.');
+        saveGame();
+      }
+      renderDrawer();
+    }
+
+    // 15-Second Collector's Market (Consignment Floor with Bid Wars, Bargain Sniper & Patrons)
+    function listBeetleOnConsignment(uid) {
+      const idx = state.collection.findIndex(b => b.uid === uid);
+      if (idx === -1) return;
+      const b = state.collection[idx];
+      if (b.locked) {
+        playSfx('warn');
+        showToast('Unlock specimen before listing on consignment.');
+        return;
+      }
+      if (state.collection.length <= 1) {
+        playSfx('warn');
+        showToast('Keep at least 1 specimen in your Terrarium!');
+        return;
+      }
+      state.collection.splice(idx, 1);
+      if (state.selectedTerrariumId === b.uid) {
+        state.selectedTerrariumId = state.collection[0]?.uid || null;
+      }
+
+      const museumBonus = state.museum.some(m => m.rarity === 'Mythic') ? 1.08 : 1.0;
+      const isBidWar = Math.random() < 0.16;
+      const startBid = Math.round(b.value * 0.85);
+      const ceilingMult = isBidWar
+        ? (1.35 + Math.random() * 0.28)
+        : (0.96 + Math.random() * 0.30);
+
+      state.consignments.push({
+        lotId: makeId(),
+        beetle: b,
+        currentBid: startBid,
+        ceiling: Math.round(b.value * ceilingMult * museumBonus),
+        timeLeft: 15.0,
+        bidWar: isBidWar,
+        highBidder: 'Opening Floor Bid'
+      });
+
+      playSfx('click');
+      showToast(isBidWar ? `BID WAR ALERT! ${b.name} drew rival collectors!` : `Listed ${b.name} at $${startBid} (85% appraised)`);
+      renderDrawer();
+      saveGame();
+    }
+
+    function acceptConsignmentNow(lotId) {
+      const idx = state.consignments.findIndex(c => c.lotId === lotId);
+      if (idx === -1) return;
+      const lot = state.consignments[idx];
+      state.consignments.splice(idx, 1);
+      state.funds += lot.currentBid;
+      playSfx('gavel');
+      showToast(`Sold ${lot.beetle.name} for $${lot.currentBid.toLocaleString()}!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function createSingleSniperListing() {
+      const sp = SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)];
+      const morph = rollWildMorph(2.1).id;
+      const scuffed = Math.random() < 0.45;
+      const b = createBeetle(sp.id, { morph, scuffed, luster: scuffed ? 46 : 82 });
+      const askPrice = Math.round(b.value * (0.58 + Math.random() * 0.16));
+      return {
+        slotId: makeId(),
+        beetle: b,
+        price: askPrice,
+        timeLeft: 15.0
+      };
+    }
+
+    function refillSniperFeed() {
+      state.sniperListings = [
+        createSingleSniperListing(),
+        createSingleSniperListing(),
+        createSingleSniperListing(),
+        createSingleSniperListing()
+      ];
+    }
+
+    function buySniperListing(slotId) {
+      const idx = state.sniperListings.findIndex(s => s.slotId === slotId);
+      if (idx === -1) return;
+      const item = state.sniperListings[idx];
+      if (state.funds < item.price) {
+        playSfx('warn');
+        showToast(`Need $${item.price} to snipe!`);
+        return;
+      }
+      state.funds -= item.price;
+      state.collection.push(item.beetle);
+      state.selectedTerrariumId = item.beetle.uid;
+      state.sniperListings[idx] = createSingleSniperListing();
+      playSfx('capture');
+      showToast(`Sniped [${item.beetle.sizeGrade}] ${item.beetle.name} for $${item.price}!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    function createSinglePatronContract() {
+      const patrons = [
+        { name: 'University Taxonomist', reqType: 'family', reqVal: 'Stag',   minMm: 62, mult: 1.55 },
+        { name: 'Sumo Arena Promoter',   reqType: 'family', reqVal: 'Rhino',  minMm: 78, mult: 1.65 },
+        { name: 'Private Morph Curator', reqType: 'morph',  reqVal: 'AnyRare',minMm: 35, mult: 1.80 },
+        { name: 'Royal Goliath Society', reqType: 'family', reqVal: 'Goliath',minMm: 72, mult: 1.70 },
+        { name: 'Iridescence Syndicate', reqType: 'family', reqVal: 'Scarab', minMm: 30, mult: 1.60 }
+      ];
+      const p = patrons[Math.floor(Math.random() * patrons.length)];
+      return {
+        contractId: makeId(),
+        patronName: p.name,
+        reqType: p.reqType,
+        reqVal: p.reqVal,
+        minMm: p.minMm,
+        mult: p.mult,
+        timeLeft: 45.0
+      };
+    }
+
+    function refillPatronContracts() {
+      state.patronContracts = [
+        createSinglePatronContract(),
+        createSinglePatronContract(),
+        createSinglePatronContract()
+      ];
+    }
+
+    function matchesPatronContract(b, c) {
+      if (b.locked) return false;
+      if (b.mm < c.minMm) return false;
+      if (c.reqType === 'family') return b.family === c.reqVal;
+      if (c.reqType === 'morph') return b.morph !== 'Wild-Type';
+      return true;
+    }
+
+    function fulfillPatronContract(contractId) {
+      const cIdx = state.patronContracts.findIndex(c => c.contractId === contractId);
+      if (cIdx === -1) return;
+      const contract = state.patronContracts[cIdx];
+      const chosenUid = state.patronDraft[contractId];
+      const bIdx = state.collection.findIndex(b => b.uid === chosenUid);
+      if (bIdx === -1) {
+        playSfx('warn');
+        showToast('Select an eligible unlocked specimen first.');
+        return;
+      }
+      const b = state.collection[bIdx];
+      if (!matchesPatronContract(b, contract)) {
+        playSfx('warn');
+        showToast('Specimen does not meet contract requirements.');
+        return;
+      }
+      if (state.collection.length <= 1) {
+        playSfx('warn');
+        showToast('Keep at least 1 active specimen in your Terrarium!');
+        return;
+      }
+      const payout = Math.round(b.value * contract.mult);
+      state.collection.splice(bIdx, 1);
+      if (state.selectedTerrariumId === b.uid) {
+        state.selectedTerrariumId = state.collection[0]?.uid || null;
+      }
+      state.funds += payout;
+      state.patronContracts[cIdx] = createSinglePatronContract();
+      playSfx('gavel');
+      showToast(`Delivered to ${contract.patronName} for $${payout.toLocaleString()}!`);
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+    }
+
+    // 250ms Market Ticker (in-place DOM timer updates so dropdowns & buttons never flicker)
+    setInterval(() => {
+      let needsFullRender = false;
+      const bidders = ['Dr. K. Sato', 'Baroness V.', 'Kyoto Museum', 'H. Takahashi', 'A. Sterling'];
+
+      for (let i = state.consignments.length - 1; i >= 0; i--) {
+        const lot = state.consignments[i];
+        lot.timeLeft = Math.max(0, Number((lot.timeLeft - 0.25).toFixed(2)));
+        if (lot.currentBid < lot.ceiling && Math.random() < (lot.bidWar ? 0.58 : 0.34)) {
+          const step = Math.max(8, Math.round((lot.ceiling - lot.currentBid) * (0.22 + Math.random() * 0.25)));
+          lot.currentBid = Math.min(lot.ceiling, lot.currentBid + step);
+          lot.highBidder = bidders[Math.floor(Math.random() * bidders.length)];
+          if (state.activeTab === 'market' && state.marketTab === 'consign') needsFullRender = true;
+        }
+        const tEl = document.getElementById(`consign-t-${lot.lotId}`);
+        if (tEl) tEl.textContent = `${lot.timeLeft.toFixed(1)}s`;
+        if (lot.timeLeft <= 0) {
+          acceptConsignmentNow(lot.lotId);
+          needsFullRender = true;
+        }
+      }
+
+      for (let i = 0; i < state.sniperListings.length; i++) {
+        const s = state.sniperListings[i];
+        s.timeLeft = Math.max(0, Number((s.timeLeft - 0.25).toFixed(2)));
+        if (s.timeLeft <= 0) {
+          state.sniperListings[i] = createSingleSniperListing();
+          if (state.activeTab === 'market' && state.marketTab === 'sniper') needsFullRender = true;
+        } else {
+          const stEl = document.getElementById(`sniper-t-${s.slotId}`);
+          if (stEl) stEl.textContent = `${s.timeLeft.toFixed(1)}s`;
+        }
+      }
+
+      for (let i = 0; i < state.patronContracts.length; i++) {
+        const c = state.patronContracts[i];
+        c.timeLeft = Math.max(0, Number((c.timeLeft - 0.25).toFixed(2)));
+        if (c.timeLeft <= 0) {
+          state.patronContracts[i] = createSinglePatronContract();
+          if (state.activeTab === 'market' && state.marketTab === 'patrons') needsFullRender = true;
+        } else {
+          const ptEl = document.getElementById(`patron-t-${c.contractId}`);
+          if (ptEl) ptEl.textContent = `${c.timeLeft.toFixed(0)}s`;
+        }
+      }
+
+      if (needsFullRender && state.activeTab === 'market') {
+        renderDrawer();
+      }
+    }, 250);
+
+    // ============================================================================
+    // 8. DRAWER UI RENDERER
+    // ============================================================================
+    function rarityCls(r) {
+      return 'rarity-' + (r || 'common').toLowerCase();
+    }
+
+    function renderDrawer() {
+      const drawer = document.getElementById('drawer');
+      if (!drawer) return;
+
+      if (state.activeTab === 'forest') {
+        const wb = state.wildBeetle;
+        const nextNet = NET_TIERS.find(n => n.tier === state.netTier + 1);
+        const curNet = NET_TIERS.find(n => n.tier === state.netTier) || NET_TIERS[0];
+
+        drawer.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <span>16-TREE GROVE (${state.forestChecksLeft}/10 CHECKS LEFT)</span>
+              <button class="tool-btn" style="padding:3px 7px;border-color:var(--accent-amber);color:var(--accent-amber)" onclick="initForestBoard(false)">RESET BOARD</button>
+            </div>
+            <div class="grid-4" style="margin-bottom:6px">
+              ${state.forestBoard.map(t => {
+                const isSel = state.selectedTreeIdx === t.idx;
+                let label = `TREE ${t.idx + 1}`;
+                let subTxt = 'Unchecked';
+                let btnCls = '';
+                if (t.status === 'spotted' && t.beetle) {
+                  label = `[${t.beetle.sizeGrade}] ${t.beetle.name.split(' ')[0]}`;
+                  subTxt = `${t.beetle.mm}mm · Tap`;
+                  btnCls = 'btn-amber';
+                } else if (t.status === 'caught') {
+                  label = `TREE ${t.idx + 1}`;
+                  subTxt = 'Caught';
+                  btnCls = 'btn-sage';
+                } else if (t.status === 'empty') {
+                  label = `TREE ${t.idx + 1}`;
+                  subTxt = 'Empty';
+                } else if (t.status === 'fled') {
+                  label = `TREE ${t.idx + 1}`;
+                  subTxt = 'Fled';
+                }
+                return `
+                  <button class="btn ${btnCls}" style="padding:5px 3px;${isSel ? 'border-color:var(--accent-lichen);box-shadow:0 0 0 1px var(--accent-lichen)' : ''}" ${!t.checked && state.forestChecksLeft <= 0 ? 'disabled' : ''} onclick="checkForestTree(${t.idx})">
+                    <span style="font-size:10px">${label}</span>
+                    <span class="sub" style="font-size:9px">${subTxt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${wb ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-top:4px;border-top:1px solid var(--border-walnut)">
+                <div>
+                  <div style="font-size:12px;font-weight:800" class="${rarityCls(wb.rarity)}">[${wb.sizeGrade || 'M'}] ${wb.name} · ${wb.mm}mm (${computeWeightGrams(wb)}g)</div>
+                  <div class="sub"><i>${wb.latin}</i> · ${wb.morph} · Sym ${wb.symmetry}% · Purity ${wb.purity}%</div>
+                </div>
+                <span class="badge mono" style="color:var(--accent-amber)">Est. $${wb.value}</span>
+              </div>
+              <button class="btn ${state.capture.active ? 'btn-amber' : 'btn-lichen'}" style="width:100%" onclick="toggleCaptureAttempt()">
+                <span>${state.capture.active ? 'SWING NET NOW!' : `READY CAPTURE NET (${curNet.name})`}</span>
+                <span class="sub">${state.capture.active ? 'Tap inside green/gold zone' : 'Opens precision timing meter'}</span>
+              </button>
+            ` : `
+              <div class="sub">Tap any unchecked tree square above (up to 10 checks per board) to inspect its bark.</div>
+            `}
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>TREE SAP &amp; FERMENTED BAITS</span>
+              <span>ACTIVE: ${state.activeBait.toUpperCase()}</span>
+            </div>
+            <div class="grid-2">
+              ${BAIT_DB.map(b => `
+                <button class="btn ${state.activeBait === b.id ? 'btn-lichen' : ''}" onclick="applyBait('${b.id}')">
+                  <span>${b.name} ($${b.cost})</span>
+                  <span class="sub">${b.desc}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${nextNet ? `
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:11px;font-weight:800">Upgrade: ${nextNet.name}</div>
+                <div class="sub">Wider capture zone (${Math.round(nextNet.zoneWidth * 100)}%) &amp; slower needle</div>
+              </div>
+              <button class="btn btn-amber" onclick="upgradeNet()">$${nextNet.cost}</button>
+            </div>
+          ` : ''}
+        `;
+      } else if (state.activeTab === 'terrarium') {
+        const active = getSelectedTerrariumBeetle();
+        const sorted = getSortedCollection();
+
+        drawer.innerHTML = `
+          ${active ? `
+            <div class="card">
+              <div class="card-head">
+                <span>ACTIVE SPECIMEN · SCORE ${active.appraisal}/100</span>
+                <div style="display:flex;gap:4px">
+                  <button class="tool-btn" style="padding:2px 6px" onclick="state.terrariumView=state.terrariumView==='single'?'top5':'single';renderDrawer()">${state.terrariumView === 'single' ? 'TOP 5 TANK' : 'SINGLE VIEW'}</button>
+                  <button class="tool-btn" style="padding:2px 6px;${active.locked ? 'border-color:var(--accent-amber);color:var(--accent-amber)' : ''}" onclick="toggleBeetleLock('${active.uid}', event)">${active.locked ? 'LOCKED' : 'LOCK'}</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <div>
+                  <div style="font-size:12px;font-weight:800" class="${rarityCls(active.rarity)}">[${active.sizeGrade || 'M'}] ${active.name} · ${active.mm}mm (${computeWeightGrams(active)}g)</div>
+                  <div class="sub">${active.morph} · ${active.gen} · <span class="trait-pill">${active.trait}</span></div>
+                </div>
+                <span class="badge mono" style="color:var(--accent-amber)">$${active.value}</span>
+              </div>
+              <div class="grid-3">
+                <button class="btn btn-sage" onclick="careBeetle('feed')"><span>Jelly ($25)</span><span class="sub">+Stam / +1mm</span></button>
+                <button class="btn btn-sage" onclick="careBeetle('mist')"><span>Mist ($20)</span><span class="sub">+Luster</span></button>
+                <button class="btn btn-lichen" onclick="careBeetle('polish')"><span>Polish ($40)</span><span class="sub">+15 Luster</span></button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="card">
+            <div class="card-head">
+              <span>LARVAL NURSERY &amp; BREEDING (${state.nurseryJars.length}/4 JARS)</span>
+              <span>F1+ PEDIGREE</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:6px">
+              <select class="field-select" onchange="state.breedParentA=this.value">
+                ${state.collection.filter(b => !b.locked).map(b => `<option value="${b.uid}" ${b.uid === state.breedParentA ? 'selected' : ''}>[${b.sizeGrade || 'M'}] ${b.name} (${b.mm}mm · $${b.value})</option>`).join('')}
+              </select>
+              <select class="field-select" onchange="state.breedParentB=this.value">
+                ${state.collection.filter(b => !b.locked).map(b => `<option value="${b.uid}" ${b.uid === state.breedParentB ? 'selected' : ''}>[${b.sizeGrade || 'M'}] ${b.name} (${b.mm}mm · $${b.value})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid-3" style="margin-bottom:6px">
+              ${SUBSTRATE_DB.map(s => `
+                <button class="btn ${state.breedSubstrate === s.id ? 'btn-lichen' : ''}" style="padding:5px 4px" onclick="state.breedSubstrate='${s.id}';renderDrawer()">
+                  <span style="font-size:10px">${s.name.split(' ')[1]} ($${s.cost})</span>
+                  <span class="sub" style="font-size:9px">${s.watches} resets · +${Math.round((s.mmBonus - 1) * 100)}%mm</span>
+                </button>
+              `).join('')}
+            </div>
+            <button class="btn btn-amber" style="width:100%;margin-bottom:${state.nurseryJars.length ? '6px' : '0'}" onclick="startLarvalJar()">PAIR &amp; START LARVAL JAR</button>
+            ${state.nurseryJars.map(j => {
+              const ready = j.watchesDone >= j.watchesTotal;
+              return `
+                <div class="row-item" style="cursor:default">
+                  <div>
+                    <div style="font-size:11px;font-weight:800">${j.speciesName} (${j.gen}) · Est. ${j.targetMm}mm</div>
+                    <div class="sub">${j.morph} · <span class="trait-pill">${j.trait}</span> · ${j.watchesDone}/${j.watchesTotal} board resets</div>
+                  </div>
+                  <button class="btn ${ready ? 'btn-lichen' : ''}" ${ready ? '' : 'disabled'} onclick="harvestLarvalJar('${j.jarId}')">${ready ? 'ECLOSE' : 'PUPATING'}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>SPECIMEN VAULT (${state.collection.length})</span>
+              <select class="field-select" style="width:auto;padding:2px 6px;font-size:10px" onchange="state.terrariumSort=this.value;renderDrawer()">
+                <option value="value" ${state.terrariumSort === 'value' ? 'selected' : ''}>Sort: Value ($)</option>
+                <option value="weight" ${state.terrariumSort === 'weight' ? 'selected' : ''}>Sort: Weight (g)</option>
+                <option value="score" ${state.terrariumSort === 'score' ? 'selected' : ''}>Sort: Score (1-100)</option>
+                <option value="mm" ${state.terrariumSort === 'mm' ? 'selected' : ''}>Sort: Length (mm)</option>
+                <option value="locked" ${state.terrariumSort === 'locked' ? 'selected' : ''}>Sort: Locked</option>
+              </select>
+            </div>
+            ${sorted.map(b => `
+              <div class="row-item ${active && active.uid === b.uid ? 'selected' : ''}" onclick="state.selectedTerrariumId='${b.uid}';state.sumo.playerUid='${b.uid}';renderDrawer()">
+                <div>
+                  <div style="font-size:11px;font-weight:800" class="${rarityCls(b.rarity)}">${b.locked ? '[LOCKED] ' : ''}[${b.sizeGrade || 'M'}] ${b.name} · ${b.mm}mm (${computeWeightGrams(b)}g)</div>
+                  <div class="sub">${b.morph} · Score ${b.appraisal}/100 · Stam ${b.stamina}%</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px">
+                  <button class="tool-btn" style="padding:3px 6px;${b.locked ? 'border-color:var(--accent-amber);color:var(--accent-amber)' : ''}" onclick="toggleBeetleLock('${b.uid}', event)">${b.locked ? 'LOCKED' : 'LOCK'}</button>
+                  <span class="badge mono" style="color:var(--accent-amber)">$${b.value}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'museum') {
+        const passiveIncome = state.museum.reduce((s, m) => s + Math.round(m.appraisal * 0.35), 0);
+        const mountable = state.collection.filter(b => !b.locked);
+        drawer.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <span>ENTOMOLOGY SHADOWBOX MUSEUM (${state.museum.length}/9)</span>
+              <span class="mono" style="color:var(--accent-lichen)">+$${passiveIncome} / Reset</span>
+            </div>
+            <div class="sub" style="margin-bottom:8px">Permanently mount prize specimens in cedar shadowboxes ($120 framing fee). Mounted displays earn passive patron tips on every forest board reset and grant curator perks.</div>
+            ${mountable.length > 0 && state.museum.length < 9 ? `
+              <div class="grid-2">
+                <select id="museum-mount-select" class="field-select">
+                  ${mountable.map(b => `<option value="${b.uid}">[${b.sizeGrade || 'M'}] ${b.name} (${b.mm}mm · Score ${b.appraisal})</option>`).join('')}
+                </select>
+                <button class="btn btn-amber" onclick="mountToMuseum(document.getElementById('museum-mount-select').value)">MOUNT ($120)</button>
+              </div>
+            ` : `<div class="sub">Unlock a specimen (keep at least 1 active) to mount.</div>`}
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>MOUNTED EXHIBITS</span><span>CURATOR PERKS</span></div>
+            ${state.museum.length === 0 ? `<div class="sub">No specimens mounted yet.</div>` : state.museum.map((m, i) => `
+              <div class="row-item" style="cursor:default">
+                <div>
+                  <div style="font-size:11px;font-weight:800" class="${rarityCls(m.rarity)}">#${i + 1} [${m.sizeGrade || 'M'}] ${m.name} · ${m.mm}mm (${computeWeightGrams(m)}g)</div>
+                  <div class="sub">${m.morph} · Appraisal ${m.appraisal}/100 · +$${Math.round(m.appraisal * 0.35)}/reset</div>
+                </div>
+                <span class="badge mono" style="color:var(--accent-amber)">$${m.value}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'sumo') {
+        const player = getSumoPlayerBeetle();
+        const pushPct = Math.max(0, Math.min(100, ((state.sumo.pos + 100) / 200) * 100));
+
+        drawer.innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <span>MOSSY LOG SUMO ARENA</span>
+              <span>RING-OUT AT ±82</span>
+            </div>
+            <div style="margin-bottom:6px">
+              <select class="field-select" ${state.sumo.active ? 'disabled' : ''} onchange="state.sumo.playerUid=this.value;renderDrawer()">
+                ${state.collection.map(b => `<option value="${b.uid}" ${player && b.uid === player.uid ? 'selected' : ''}>[${b.sizeGrade || 'M'}] ${b.name} · ${b.mm}mm (${computeWeightGrams(b)}g · Stam ${b.stamina}%)</option>`).join('')}
+              </select>
+            </div>
+
+            ${state.sumo.active ? `
+              <div style="margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700">
+                  <span>YOU (${state.sumo.playerStam}% Stam)</span>
+                  <span>LEVERAGE: ${state.sumo.pos >= 0 ? '+' : ''}${state.sumo.pos}</span>
+                  <span>RIVAL (${state.sumo.rivalStam}% Stam)</span>
+                </div>
+                <div class="bar-track"><div class="bar-amber" style="width:${pushPct}%"></div></div>
+              </div>
+              <div class="grid-3">
+                <button class="btn btn-sage" onclick="executeSumoMove('brace')"><span>BRACE</span><span class="sub">Beats Throw</span></button>
+                <button class="btn btn-lichen" onclick="executeSumoMove('scoop')"><span>HORN SCOOP</span><span class="sub">Beats Brace</span></button>
+                <button class="btn btn-amber" onclick="executeSumoMove('throw')"><span>MANDIBLE THROW</span><span class="sub">Beats Scoop</span></button>
+              </div>
+            ` : `
+              <button class="btn btn-amber" style="width:100%" onclick="startSumoMatch()">ENTER LOG SUMO MATCH</button>
+            `}
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>ARENA PLAY-BY-PLAY TELEMETRY</span><span>ROUND ${state.sumo.round}</span></div>
+            ${state.sumo.log.slice(0, 5).map(line => `<div class="sub" style="padding:2px 0;border-bottom:1px solid rgba(62,51,40,0.45)">${line}</div>`).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'market') {
+        const unlocked = state.collection.filter(b => !b.locked);
+
+        drawer.innerHTML = `
+          <div class="grid-3">
+            <button class="btn ${state.marketTab === 'consign' ? 'btn-lichen' : ''}" onclick="state.marketTab='consign';renderDrawer()">CONSIGN (15s)</button>
+            <button class="btn ${state.marketTab === 'sniper' ? 'btn-amber' : ''}" onclick="state.marketTab='sniper';renderDrawer()">SNIPER FEED</button>
+            <button class="btn ${state.marketTab === 'patrons' ? 'btn-sage' : ''}" onclick="state.marketTab='patrons';renderDrawer()">PATRONS (${state.patronContracts.length})</button>
+          </div>
+
+          ${state.marketTab === 'consign' ? `
+            <div class="card">
+              <div class="card-head"><span>LIST SPECIMEN ON 15s FLOOR</span><span>STARTS AT 85%</span></div>
+              ${unlocked.map(b => `
+                <div class="row-item" style="cursor:default">
+                  <div>
+                    <div style="font-size:11px;font-weight:800" class="${rarityCls(b.rarity)}">[${b.sizeGrade || 'M'}] ${b.name} · ${b.mm}mm (${computeWeightGrams(b)}g)</div>
+                    <div class="sub">${b.morph} · Score ${b.appraisal}/100 · Appraised $${b.value}</div>
+                  </div>
+                  <button class="btn btn-amber" onclick="listBeetleOnConsignment('${b.uid}')">LIST $${Math.round(b.value * 0.85)}</button>
+                </div>
+              `).join('')}
+            </div>
+
+            ${state.consignments.map(lot => `
+              <div class="card" style="${lot.bidWar ? 'border-color:var(--accent-amber)' : ''}">
+                <div class="card-head">
+                  <span style="${lot.bidWar ? 'color:var(--accent-amber)' : ''}">${lot.bidWar ? 'BID WAR · ' : ''}[${lot.beetle.sizeGrade || 'M'}] ${lot.beetle.name}</span>
+                  <span class="mono" id="consign-t-${lot.lotId}">${lot.timeLeft.toFixed(1)}s</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div>
+                    <div style="font-size:13px;font-weight:800;color:var(--accent-lichen)" class="mono">$${lot.currentBid.toLocaleString()}</div>
+                    <div class="sub">High Bidder: ${lot.highBidder}</div>
+                  </div>
+                  <button class="btn btn-lichen" onclick="acceptConsignmentNow('${lot.lotId}')">ACCEPT BID</button>
+                </div>
+              </div>
+            `).join('')}
+          ` : ''}
+
+          ${state.marketTab === 'sniper' ? `
+            <div class="card">
+              <div class="card-head"><span>BARGAIN SNIPER (15s TIMED LOTS)</span><span>TEXT-ONLY FAST FEED</span></div>
+              ${state.sniperListings.map(s => {
+                const saveAmt = Math.max(0, s.beetle.value - s.price);
+                const savePct = Math.round((saveAmt / Math.max(1, s.beetle.value)) * 100);
+                return `
+                  <div class="row-item" style="cursor:default">
+                    <div>
+                      <div style="font-size:11px;font-weight:800" class="${rarityCls(s.beetle.rarity)}">[${s.beetle.sizeGrade || 'M'}] ${s.beetle.name} · ${s.beetle.mm}mm (${computeWeightGrams(s.beetle)}g)</div>
+                      <div class="sub">${s.beetle.morph} · Score ${s.beetle.appraisal}/100 · <span style="color:var(--accent-lichen)">SAVE $${saveAmt} (${savePct}% OFF)</span> · <span class="mono" id="sniper-t-${s.slotId}">${s.timeLeft.toFixed(1)}s</span></div>
+                    </div>
+                    <button class="btn btn-amber" onclick="buySniperListing('${s.slotId}')">$${s.price}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          ${state.marketTab === 'patrons' ? `
+            <div class="card">
+              <div class="card-head"><span>PRIVATE PATRON COMMISSIONS</span><span>1.55x–1.80x PAYOUT</span></div>
+              ${state.patronContracts.map(c => {
+                const eligible = state.collection.filter(b => matchesPatronContract(b, c));
+                if (!state.patronDraft[c.contractId] && eligible[0]) {
+                  state.patronDraft[c.contractId] = eligible[0].uid;
+                }
+                const reqLabel = c.reqType === 'family' ? `${c.reqVal} Family >= ${c.minMm}mm` : `Any Rare/Galaxy Morph >= ${c.minMm}mm`;
+                return `
+                  <div class="row-item" style="flex-direction:column;align-items:stretch;cursor:default">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <span style="font-size:11px;font-weight:800;color:var(--accent-lichen)">${c.patronName} (${c.mult.toFixed(2)}x)</span>
+                      <span class="mono sub" id="patron-t-${c.contractId}">${c.timeLeft.toFixed(0)}s</span>
+                    </div>
+                    <div class="sub" style="margin-bottom:5px">Request: ${reqLabel}</div>
+                    ${eligible.length > 0 ? `
+                      <div class="grid-2">
+                        <select class="field-select" onchange="state.patronDraft['${c.contractId}']=this.value">
+                          ${eligible.map(b => `<option value="${b.uid}" ${b.uid === state.patronDraft[c.contractId] ? 'selected' : ''}>[${b.sizeGrade || 'M'}] ${b.name} ($${Math.round(b.value * c.mult)})</option>`).join('')}
+                        </select>
+                        <button class="btn btn-lichen" onclick="fulfillPatronContract('${c.contractId}')">DELIVER</button>
+                      </div>
+                    ` : `<div class="sub" style="color:var(--accent-ochre)">No matching unlocked specimen in vault.</div>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+
+    // ============================================================================
+    // 9. MODALS, FIELD MANUAL, GOD MODE & MAIN 60FPS PIXEL LOOP
+    // ============================================================================
+    function openModal(id) {
+      playSfx('click');
+      if (id === 'manual-modal') renderManualModal();
+      if (id === 'save-modal') {
+        document.getElementById('save-code-box').value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      }
+      if (id === 'god-modal') populateGodModal();
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      playSfx('click');
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function toggleAudio() {
+      state.sfxEnabled = !state.sfxEnabled;
+      document.getElementById('btn-sfx').textContent = state.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (state.sfxEnabled) playSfx('click');
+      saveGame();
+    }
+
+    function renderManualModal() {
+      const body = document.getElementById('manual-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="grid-4" style="margin-bottom:8px">
+          <button class="btn ${state.manualTab === 'basics' ? 'btn-lichen' : ''}" style="padding:5px" onclick="state.manualTab='basics';renderManualModal()">HUNTING</button>
+          <button class="btn ${state.manualTab === 'nursery' ? 'btn-lichen' : ''}" style="padding:5px" onclick="state.manualTab='nursery';renderManualModal()">NURSERY</button>
+          <button class="btn ${state.manualTab === 'sumo' ? 'btn-lichen' : ''}" style="padding:5px" onclick="state.manualTab='sumo';renderManualModal()">SUMO</button>
+          <button class="btn ${state.manualTab === 'market' ? 'btn-lichen' : ''}" style="padding:5px" onclick="state.manualTab='market';renderManualModal()">MARKET</button>
+        </div>
+        ${state.manualTab === 'basics' ? `
+          <div class="sub">
+            <p style="margin-bottom:6px"><b>1. 16-Tree Grove &amp; Checks:</b> Each forest board has 16 trees. You may inspect up to <b>10 trees</b> per board before pressing <b>RESET BOARD</b>. Applying sap or nectar upgrades all remaining unchecked trees on the current board.</p>
+            <p style="margin-bottom:6px"><b>2. 50 Species &amp; Size Grades:</b> Every beetle rolls one of 6 physical size grades—<b>XS Runt (0.78x)</b>, <b>S Compact (0.89x)</b>, <b>M Standard (1.00x)</b>, <b>L Prime (1.10x)</b>, <b>XL Colossal (1.20x)</b>, or <b>XXL Leviathan (1.32x)</b>—scaling its millimeter length, gram mass, and sprite proportions.</p>
+            <p><b>3. 16 Genetic &amp; Galaxy Morphs:</b> From Wild-Type up to <b>Shiny Starlight</b>, <b>Morpho Blue</b>, <b>Peacock Plume</b>, <b>Andromeda Spiral (6.50x)</b>, and <b>Supernova Cosmos (7.20x)</b>.</p>
+          </div>
+        ` : ''}
+        ${state.manualTab === 'nursery' ? `
+          <div class="sub">
+            <p style="margin-bottom:6px"><b>1. Larval Rearing Jars:</b> Pair two unlocked beetles into Leaf Litter, Oak Flake, or White-Rot Kinshi jars. Resetting your 16-tree forest board advances jar pupation.</p>
+            <p><b>2. Bloodline Traits:</b> Bred F1+ offspring inherit bloodline traits such as <b>Heavyweight Frame</b>, <b>Mirror Chitin</b>, <b>Iron Tarsi</b>, <b>Prism Carrier</b>, and <b>Purebred Apex</b>.</p>
+          </div>
+        ` : ''}
+        ${state.manualTab === 'sumo' ? `
+          <div class="sub">
+            <p style="margin-bottom:6px"><b>Log Sumo Leverage:</b> Push your rival past <b>+82</b> on the mossy log for a ring-out victory.</p>
+            <p><b>Stance Triangle:</b> <b>Horn Scoop</b> beats <b>Brace</b>; <b>Mandible Throw</b> beats <b>Horn Scoop</b>; <b>Brace</b> beats <b>Mandible Throw</b>.</p>
+          </div>
+        ` : ''}
+        ${state.manualTab === 'market' ? `
+          <div class="sub">
+            <p style="margin-bottom:6px"><b>1. 15-Second Consignment Floor:</b> Auctions open at 85% appraised value and run for 15 seconds. Rare <b>Bid Wars</b> drive rival collectors up to 162% value.</p>
+            <p><b>2. Bargain Sniper &amp; Patrons:</b> Snipe discounted 15s lots for rehab/flipping, or fulfill Private Patron contracts for 1.55x–1.80x guaranteed payouts.</p>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function copySaveCode() {
+      const box = document.getElementById('save-code-box');
+      box.select();
+      document.execCommand('copy');
+      playSfx('click');
+      showToast('Save code copied to clipboard!');
+    }
+
+    function importSaveCode() {
+      try {
+        const raw = document.getElementById('save-code-box').value.trim();
+        const json = decodeURIComponent(escape(atob(raw)));
+        const parsed = JSON.parse(json);
+        if (parsed && Array.isArray(parsed.collection)) {
+          state = Object.assign(state, parsed);
+          saveGame();
+          updateTopHud();
+          renderDrawer();
+          closeModal('save-modal');
+          playSfx('capture');
+          showToast('Field journal imported successfully!');
+        }
+      } catch (e) {
+        playSfx('warn');
+        showToast('Invalid save code.');
+      }
+    }
+
+    function resetGameProgress() {
+      localStorage.removeItem(SAVE_KEY);
+      initDefaultState();
+      saveGame();
+      updateTopHud();
+      renderDrawer();
+      closeModal('save-modal');
+      showToast('Started a fresh field journal!');
+    }
+
+    function populateGodModal() {
+      const spSel = document.getElementById('god-species-select');
+      const moSel = document.getElementById('god-morph-select');
+      if (spSel && spSel.options.length === 0) {
+        spSel.innerHTML = SPECIES_DB.map(s => `<option value="${s.id}">[${s.rarity}] ${s.name}</option>`).join('');
+      }
+      if (moSel && moSel.options.length === 0) {
+        moSel.innerHTML = MORPH_DB.map(m => `<option value="${m.id}">${m.id} (${m.mult}x)</option>`).join('');
+      }
+      updateGodButtons();
+    }
+
+    function updateGodButtons() {
+      const eBtn = document.getElementById('god-easy-btn');
+      const wBtn = document.getElementById('god-win-btn');
+      if (eBtn) eBtn.textContent = `EASY NET: ${state.godFlags.easyCapture ? 'ON' : 'OFF'}`;
+      if (wBtn) wBtn.textContent = `AUTO SUMO: ${state.godFlags.autoWinSumo ? 'ON' : 'OFF'}`;
+    }
+
+    function godAddFunds(amt) {
+      state.funds += amt;
+      playSfx('gavel');
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+      showToast(`Added $${amt.toLocaleString()}`);
+    }
+
+    function godMaxAllBeetles() {
+      state.collection.forEach(b => {
+        b.stamina = 100;
+        b.symmetry = 100;
+        b.purity = 100;
+        b.luster = 100;
+        b.scuffed = false;
+        b.weightGrams = computeWeightGrams(b);
+        b.appraisal = computeAppraisal(b);
+        b.value = calcSpecimenValue(b);
+      });
+      playSfx('capture');
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+      showToast('Maxed all vault specimens to 100/100!');
+    }
+
+    function godMatureAllJars() {
+      state.nurseryJars.forEach(j => { j.watchesDone = j.watchesTotal; });
+      playSfx('capture');
+      renderDrawer();
+      saveGame();
+      showToast('All nursery jars ready to eclose!');
+    }
+
+    function godSpawnCustom() {
+      const spId = document.getElementById('god-species-select').value;
+      const morphId = document.getElementById('god-morph-select').value;
+      const sizeGrade = document.getElementById('god-size-select').value;
+      const mm = Math.max(20, Math.min(240, parseInt(document.getElementById('god-mm-input').value || '160', 10)));
+      const b = createBeetle(spId, { mm, sizeGrade, morph: morphId, trait: 'Purebred Apex', symmetry: 100, purity: 100, luster: 100, gen: 'F3' });
+      state.collection.push(b);
+      state.selectedTerrariumId = b.uid;
+      playSfx('capture');
+      updateTopHud();
+      renderDrawer();
+      saveGame();
+      showToast(`Spawned [${sizeGrade}] ${b.name} (${b.mm}mm · ${b.morph})!`);
+    }
+
+    function godSpawnLarva() {
+      const spId = document.getElementById('god-species-select').value;
+      const sp = getSpecies(spId);
+      const morphId = document.getElementById('god-morph-select').value;
+      const mm = Math.max(20, Math.min(240, parseInt(document.getElementById('god-mm-input').value || '160', 10)));
+      state.nurseryJars.push({
+        jarId: makeId(),
+        speciesId: spId,
+        speciesName: sp.name,
+        substrateName: 'White-Rot Kinshi Jar',
+        watchesDone: 4,
+        watchesTotal: 4,
+        targetMm: mm,
+        targetPurity: 100,
+        morph: morphId,
+        trait: 'Heavyweight Frame',
+        gen: 'F2'
+      });
+      playSfx('capture');
+      renderDrawer();
+      saveGame();
+      showToast(`Spawned ready-to-eclose ${sp.name} F2 jar!`);
+    }
+
+    let lastFrameTime = 0;
+    function gameLoop(ts) {
+      const dt = Math.min(0.05, (ts - lastFrameTime) / 1000 || 0.016);
+      lastFrameTime = ts;
+      const timeSec = ts * 0.001;
+
+      if (state.capture.active && state.wildBeetle) {
+        const net = NET_TIERS.find(n => n.tier === state.netTier) || NET_TIERS[0];
+        state.capture.cursor += state.capture.dir * net.speed * dt;
+        if (state.capture.cursor >= 0.96) {
+          state.capture.cursor = 0.96;
+          state.capture.dir = -1;
+        } else if (state.capture.cursor <= 0.04) {
+          state.capture.cursor = 0.04;
+          state.capture.dir = 1;
+        }
+      }
+
+      if (state.activeTab === 'forest') drawForestScene(timeSec);
+      else if (state.activeTab === 'terrarium') drawTerrariumScene(timeSec);
+      else if (state.activeTab === 'museum') drawMuseumScene(timeSec);
+      else if (state.activeTab === 'sumo') drawSumoScene(timeSec);
+      else if (state.activeTab === 'market') drawMarketScene(timeSec);
+
+      ctx.putImageData(imgData, 0, 0);
+      requestAnimationFrame(gameLoop);
+    }
+
+    canvas.addEventListener('click', () => {
+      if (state.activeTab === 'forest' && state.wildBeetle) {
+        toggleCaptureAttempt();
+      }
+    });
+
+    window.onload = function () {
+      loadGame();
+      updateTopHud();
+      renderDrawer();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
